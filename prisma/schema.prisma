@@ -1,0 +1,175 @@
+// Prisma 7: a URL do banco NÃO fica aqui; ver prisma.config.ts (CLI) e lib/db.ts (runtime).
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Brand {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  logo        String?
+  isActive    Boolean   @default(true)
+  /// Ordem de exibição (menu/vitrines).
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+
+  @@map("brands")
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  icon        String?
+  isActive    Boolean   @default(true)
+  /// Ordem de exibição (menu/vitrines).
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  description   String
+  brandId       String
+  categoryId    String
+  images        String[]
+  goals         String[]
+  tags          String[]
+  /// Peso/quantidade exibido na UI (ex.: "900 g"). Campo extra além da especificação inicial.
+  weight        String?
+  /// { servingSize, servingsPerContainer?, rows: [{ name, amount, dailyValue? }] }
+  nutrition     Json?
+  ingredients   String?
+  usage         String?
+  /// Nulos quando não há avaliações reais cadastradas.
+  ratingAverage Decimal? @db.Decimal(3, 2)
+  ratingCount   Int?
+  bestSeller    Boolean  @default(false)
+  isActive      Boolean  @default(true)
+  /// true = dado de demonstração/teste (nunca vender como produto real).
+  isDemo        Boolean  @default(false)
+  /// Preserva a ordem do catálogo (relevância e vitrines dependem dela).
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Excluir marca/categoria com produtos é bloqueado (Restrict); renomear/alterar id propaga (Cascade).
+  brand    Brand            @relation(fields: [brandId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  variants ProductVariant[]
+
+  @@index([brandId])
+  @@index([categoryId])
+  @@index([isActive, sortOrder])
+  @@index([goals], type: Gin)
+  @@map("products")
+}
+
+model ProductVariant {
+  id        String   @id @default(cuid())
+  productId String
+  sku       String   @unique
+  size      String?
+  flavor    String?
+  /// Dinheiro em Decimal: nunca ponto flutuante.
+  price     Decimal  @db.Decimal(10, 2)
+  salePrice Decimal? @db.Decimal(10, 2)
+  /// null = estoque não informado. Nunca assumir disponibilidade.
+  stock     Int?
+  /// Variação usada no preço de vitrine (cards, listagens). No máximo uma por produto (garantido pela aplicação/seed).
+  isDefault Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Excluir o produto exclui suas variações.
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([productId, size, flavor])
+  @@index([productId])
+  @@map("product_variants")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+model User {
+  id                String               @id @default(cuid())
+  /// Sempre normalizado (minúsculas, sem espaços) pela aplicação; a unicidade depende disso.
+  email             String               @unique
+  name              String
+  phone             String?
+  /// Argon2id (string PHC completa, com salt e parâmetros). Nunca a senha.
+  passwordHash      String
+  role              UserRole             @default(CUSTOMER)
+  isActive          Boolean              @default(true)
+  /// Reservado para verificação de e-mail (ainda não exigida).
+  emailVerifiedAt   DateTime?
+  passwordChangedAt DateTime             @default(now())
+  lastLoginAt       DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  sessions          Session[]
+  resetTokens       PasswordResetToken[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  /// SHA-256 do token do cookie. O token em si nunca é gravado: vazamento do banco não entrega sessões.
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  lastUsedAt DateTime @default(now())
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  /// SHA-256 do token enviado por e-mail.
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+/// Janela deslizante de tentativas (login, cadastro, recuperação). `key` já vem com hash (e-mail/IP nunca em claro).
+/// Independe de a conta existir, para não virar indicador de "e-mail cadastrado".
+model AuthRateLimit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+  @@map("auth_rate_limits")
+}

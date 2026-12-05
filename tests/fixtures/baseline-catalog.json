@@ -1,0 +1,1191 @@
+{
+ "brands": [
+  {
+   "slug": "growth-supplements",
+   "name": "Growth Supplements"
+  },
+  {
+   "slug": "max-titanium",
+   "name": "Max Titanium"
+  },
+  {
+   "slug": "integralmedica",
+   "name": "Integralmedica"
+  },
+  {
+   "slug": "dux-nutrition",
+   "name": "DUX Nutrition"
+  },
+  {
+   "slug": "dark-lab",
+   "name": "Dark Lab"
+  },
+  {
+   "slug": "probiotica",
+   "name": "Probiótica"
+  }
+ ],
+ "categories": [
+  {
+   "slug": "proteinas",
+   "name": "Proteínas",
+   "description": "Whey, proteínas vegetais, albumina e outras fontes de proteína.",
+   "icon": "dumbbell"
+  },
+  {
+   "slug": "creatina",
+   "name": "Creatina",
+   "description": "Creatinas de diferentes marcas e apresentações.",
+   "icon": "atom"
+  },
+  {
+   "slug": "pre-treino",
+   "name": "Pré-treino",
+   "description": "Fórmulas para consumir antes do treino.",
+   "icon": "zap"
+  },
+  {
+   "slug": "vitaminas-e-minerais",
+   "name": "Vitaminas e minerais",
+   "description": "Multivitamínicos, minerais e ácidos graxos.",
+   "icon": "pill"
+  },
+  {
+   "slug": "aminoacidos",
+   "name": "Aminoácidos",
+   "description": "BCAA, glutamina, EAA e similares.",
+   "icon": "flask"
+  },
+  {
+   "slug": "acessorios",
+   "name": "Acessórios",
+   "description": "Coqueteleiras, garrafas e itens para o treino.",
+   "icon": "bottle"
+  },
+  {
+   "slug": "outros-produtos",
+   "name": "Outros produtos",
+   "description": "Hipercalóricos, barras, pastas e mais.",
+   "icon": "package"
+  }
+ ],
+ "goals": [
+  {
+   "slug": "ganho-de-massa",
+   "name": "Ganho de massa"
+  },
+  {
+   "slug": "desempenho",
+   "name": "Desempenho"
+  },
+  {
+   "slug": "recuperacao",
+   "name": "Recuperação"
+  },
+  {
+   "slug": "bem-estar",
+   "name": "Bem-estar"
+  }
+ ],
+ "products": [
+  {
+   "id": "p01",
+   "slug": "whey-protein-concentrado-growth-supplements",
+   "name": "Whey Protein Concentrado",
+   "brandSlug": "growth-supplements",
+   "categorySlug": "proteinas",
+   "description": "Whey Protein Concentrado da Growth Supplements. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 119.9,
+   "salePrice": 99.9,
+   "stock": null,
+   "rating": null,
+   "weight": "900 g",
+   "flavors": [
+    "Chocolate",
+    "Baunilha",
+    "Morango"
+   ],
+   "sizes": [
+    {
+     "label": "900 g",
+     "price": 119.9,
+     "salePrice": 99.9
+    },
+    {
+     "label": "1,8 kg",
+     "price": 219.9
+    }
+   ],
+   "goals": [
+    "ganho-de-massa",
+    "recuperacao"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": true,
+   "brand": {
+    "slug": "growth-supplements",
+    "name": "Growth Supplements"
+   },
+   "category": {
+    "slug": "proteinas",
+    "name": "Proteínas",
+    "description": "Whey, proteínas vegetais, albumina e outras fontes de proteína.",
+    "icon": "dumbbell"
+   }
+  },
+  {
+   "id": "p02",
+   "slug": "whey-protein-isolado-max-titanium",
+   "name": "Whey Protein Isolado",
+   "brandSlug": "max-titanium",
+   "categorySlug": "proteinas",
+   "description": "Whey Protein Isolado da Max Titanium. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 189.9,
+   "stock": null,
+   "rating": null,
+   "weight": "900 g",
+   "flavors": [
+    "Baunilha",
+    "Cookies"
+   ],
+   "sizes": [],
+   "goals": [
+    "ganho-de-massa",
+    "recuperacao"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": true,
+   "brand": {
+    "slug": "max-titanium",
+    "name": "Max Titanium"
+   },
+   "category": {
+    "slug": "proteinas",
+    "name": "Proteínas",
+    "description": "Whey, proteínas vegetais, albumina e outras fontes de proteína.",
+    "icon": "dumbbell"
+   }
+  },
+  {
+   "id": "p03",
+   "slug": "whey-protein-blend-integralmedica",
+   "name": "Whey Protein Blend",
+   "brandSlug": "integralmedica",
+   "categorySlug": "proteinas",
+   "description": "Whey Protein Blend da Integralmedica. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 139.9,
+   "salePrice": 119.9,
+   "stock": null,
+   "rating": null,
+   "weight": "900 g",
+   "flavors": [
+    "Chocolate",
+    "Morango"
+   ],
+   "sizes": [],
+   "goals": [
+    "ganho-de-massa",
+    "recuperacao"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "integralmedica",
+    "name": "Integralmedica"
+   },
+   "category": {
+    "slug": "proteinas",
+    "name": "Proteínas",
+    "description": "Whey, proteínas vegetais, albumina e outras fontes de proteína.",
+    "icon": "dumbbell"
+   }
+  },
+  {
+   "id": "p04",
+   "slug": "proteina-vegetal-dux-nutrition",
+   "name": "Proteína Vegetal",
+   "brandSlug": "dux-nutrition",
+   "categorySlug": "proteinas",
+   "description": "Proteína Vegetal da DUX Nutrition. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 129.9,
+   "stock": null,
+   "rating": null,
+   "weight": "600 g",
+   "flavors": [
+    "Cacau",
+    "Baunilha"
+   ],
+   "sizes": [],
+   "goals": [
+    "ganho-de-massa",
+    "recuperacao"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "dux-nutrition",
+    "name": "DUX Nutrition"
+   },
+   "category": {
+    "slug": "proteinas",
+    "name": "Proteínas",
+    "description": "Whey, proteínas vegetais, albumina e outras fontes de proteína.",
+    "icon": "dumbbell"
+   }
+  },
+  {
+   "id": "p05",
+   "slug": "albumina-probiotica",
+   "name": "Albumina",
+   "brandSlug": "probiotica",
+   "categorySlug": "proteinas",
+   "description": "Albumina da Probiótica. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 74.9,
+   "stock": null,
+   "rating": null,
+   "weight": "500 g",
+   "flavors": [
+    "Natural",
+    "Chocolate"
+   ],
+   "sizes": [],
+   "goals": [
+    "ganho-de-massa",
+    "recuperacao"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "probiotica",
+    "name": "Probiótica"
+   },
+   "category": {
+    "slug": "proteinas",
+    "name": "Proteínas",
+    "description": "Whey, proteínas vegetais, albumina e outras fontes de proteína.",
+    "icon": "dumbbell"
+   }
+  },
+  {
+   "id": "p06",
+   "slug": "creatina-monohidratada-growth-supplements",
+   "name": "Creatina Monohidratada",
+   "brandSlug": "growth-supplements",
+   "categorySlug": "creatina",
+   "description": "Creatina Monohidratada da Growth Supplements. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 89.9,
+   "salePrice": 74.9,
+   "stock": null,
+   "rating": null,
+   "weight": "300 g",
+   "flavors": [],
+   "sizes": [
+    {
+     "label": "150 g",
+     "price": 54.9
+    },
+    {
+     "label": "300 g",
+     "price": 89.9,
+     "salePrice": 74.9
+    }
+   ],
+   "goals": [
+    "ganho-de-massa",
+    "desempenho"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": true,
+   "brand": {
+    "slug": "growth-supplements",
+    "name": "Growth Supplements"
+   },
+   "category": {
+    "slug": "creatina",
+    "name": "Creatina",
+    "description": "Creatinas de diferentes marcas e apresentações.",
+    "icon": "atom"
+   }
+  },
+  {
+   "id": "p07",
+   "slug": "creatina-monohidratada-max-titanium",
+   "name": "Creatina Monohidratada",
+   "brandSlug": "max-titanium",
+   "categorySlug": "creatina",
+   "description": "Creatina Monohidratada da Max Titanium. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 99.9,
+   "stock": null,
+   "rating": null,
+   "weight": "300 g",
+   "flavors": [],
+   "sizes": [],
+   "goals": [
+    "ganho-de-massa",
+    "desempenho"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": true,
+   "brand": {
+    "slug": "max-titanium",
+    "name": "Max Titanium"
+   },
+   "category": {
+    "slug": "creatina",
+    "name": "Creatina",
+    "description": "Creatinas de diferentes marcas e apresentações.",
+    "icon": "atom"
+   }
+  },
+  {
+   "id": "p08",
+   "slug": "creatina-monohidratada-dux-nutrition",
+   "name": "Creatina Monohidratada",
+   "brandSlug": "dux-nutrition",
+   "categorySlug": "creatina",
+   "description": "Creatina Monohidratada da DUX Nutrition. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 109.9,
+   "stock": null,
+   "rating": null,
+   "weight": "300 g",
+   "flavors": [],
+   "sizes": [],
+   "goals": [
+    "ganho-de-massa",
+    "desempenho"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "dux-nutrition",
+    "name": "DUX Nutrition"
+   },
+   "category": {
+    "slug": "creatina",
+    "name": "Creatina",
+    "description": "Creatinas de diferentes marcas e apresentações.",
+    "icon": "atom"
+   }
+  },
+  {
+   "id": "p09",
+   "slug": "creatina-monohidratada-probiotica",
+   "name": "Creatina Monohidratada",
+   "brandSlug": "probiotica",
+   "categorySlug": "creatina",
+   "description": "Creatina Monohidratada da Probiótica. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 79.9,
+   "stock": null,
+   "rating": null,
+   "weight": "150 g",
+   "flavors": [],
+   "sizes": [],
+   "goals": [
+    "ganho-de-massa",
+    "desempenho"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "probiotica",
+    "name": "Probiótica"
+   },
+   "category": {
+    "slug": "creatina",
+    "name": "Creatina",
+    "description": "Creatinas de diferentes marcas e apresentações.",
+    "icon": "atom"
+   }
+  },
+  {
+   "id": "p10",
+   "slug": "pre-treino-em-po-dark-lab",
+   "name": "Pré-treino em Pó",
+   "brandSlug": "dark-lab",
+   "categorySlug": "pre-treino",
+   "description": "Pré-treino em Pó da Dark Lab. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 129.9,
+   "salePrice": 109.9,
+   "stock": null,
+   "rating": null,
+   "weight": "300 g",
+   "flavors": [
+    "Frutas vermelhas",
+    "Limão",
+    "Maçã verde"
+   ],
+   "sizes": [],
+   "goals": [
+    "desempenho"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": true,
+   "brand": {
+    "slug": "dark-lab",
+    "name": "Dark Lab"
+   },
+   "category": {
+    "slug": "pre-treino",
+    "name": "Pré-treino",
+    "description": "Fórmulas para consumir antes do treino.",
+    "icon": "zap"
+   }
+  },
+  {
+   "id": "p11",
+   "slug": "pre-treino-em-po-growth-supplements",
+   "name": "Pré-treino em Pó",
+   "brandSlug": "growth-supplements",
+   "categorySlug": "pre-treino",
+   "description": "Pré-treino em Pó da Growth Supplements. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 119.9,
+   "stock": null,
+   "rating": null,
+   "weight": "300 g",
+   "flavors": [
+    "Uva",
+    "Tangerina"
+   ],
+   "sizes": [],
+   "goals": [
+    "desempenho"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "growth-supplements",
+    "name": "Growth Supplements"
+   },
+   "category": {
+    "slug": "pre-treino",
+    "name": "Pré-treino",
+    "description": "Fórmulas para consumir antes do treino.",
+    "icon": "zap"
+   }
+  },
+  {
+   "id": "p12",
+   "slug": "pre-treino-em-po-integralmedica",
+   "name": "Pré-treino em Pó",
+   "brandSlug": "integralmedica",
+   "categorySlug": "pre-treino",
+   "description": "Pré-treino em Pó da Integralmedica. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 124.9,
+   "stock": null,
+   "rating": null,
+   "weight": "300 g",
+   "flavors": [
+    "Frutas tropicais"
+   ],
+   "sizes": [],
+   "goals": [
+    "desempenho"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "integralmedica",
+    "name": "Integralmedica"
+   },
+   "category": {
+    "slug": "pre-treino",
+    "name": "Pré-treino",
+    "description": "Fórmulas para consumir antes do treino.",
+    "icon": "zap"
+   }
+  },
+  {
+   "id": "p13",
+   "slug": "multivitaminico-dux-nutrition",
+   "name": "Multivitamínico",
+   "brandSlug": "dux-nutrition",
+   "categorySlug": "vitaminas-e-minerais",
+   "description": "Multivitamínico da DUX Nutrition. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 59.9,
+   "stock": null,
+   "rating": null,
+   "weight": "90 cápsulas",
+   "flavors": [],
+   "sizes": [],
+   "goals": [
+    "bem-estar"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "dux-nutrition",
+    "name": "DUX Nutrition"
+   },
+   "category": {
+    "slug": "vitaminas-e-minerais",
+    "name": "Vitaminas e minerais",
+    "description": "Multivitamínicos, minerais e ácidos graxos.",
+    "icon": "pill"
+   }
+  },
+  {
+   "id": "p14",
+   "slug": "vitamina-d-probiotica",
+   "name": "Vitamina D",
+   "brandSlug": "probiotica",
+   "categorySlug": "vitaminas-e-minerais",
+   "description": "Vitamina D da Probiótica. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 39.9,
+   "stock": null,
+   "rating": null,
+   "weight": "60 cápsulas",
+   "flavors": [],
+   "sizes": [],
+   "goals": [
+    "bem-estar"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "probiotica",
+    "name": "Probiótica"
+   },
+   "category": {
+    "slug": "vitaminas-e-minerais",
+    "name": "Vitaminas e minerais",
+    "description": "Multivitamínicos, minerais e ácidos graxos.",
+    "icon": "pill"
+   }
+  },
+  {
+   "id": "p15",
+   "slug": "omega-3-max-titanium",
+   "name": "Ômega 3",
+   "brandSlug": "max-titanium",
+   "categorySlug": "vitaminas-e-minerais",
+   "description": "Ômega 3 da Max Titanium. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 79.9,
+   "salePrice": 64.9,
+   "stock": null,
+   "rating": null,
+   "weight": "120 cápsulas",
+   "flavors": [],
+   "sizes": [],
+   "goals": [
+    "bem-estar"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": true,
+   "brand": {
+    "slug": "max-titanium",
+    "name": "Max Titanium"
+   },
+   "category": {
+    "slug": "vitaminas-e-minerais",
+    "name": "Vitaminas e minerais",
+    "description": "Multivitamínicos, minerais e ácidos graxos.",
+    "icon": "pill"
+   }
+  },
+  {
+   "id": "p16",
+   "slug": "magnesio-growth-supplements",
+   "name": "Magnésio",
+   "brandSlug": "growth-supplements",
+   "categorySlug": "vitaminas-e-minerais",
+   "description": "Magnésio da Growth Supplements. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 49.9,
+   "stock": null,
+   "rating": null,
+   "weight": "60 cápsulas",
+   "flavors": [],
+   "sizes": [],
+   "goals": [
+    "bem-estar"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "growth-supplements",
+    "name": "Growth Supplements"
+   },
+   "category": {
+    "slug": "vitaminas-e-minerais",
+    "name": "Vitaminas e minerais",
+    "description": "Multivitamínicos, minerais e ácidos graxos.",
+    "icon": "pill"
+   }
+  },
+  {
+   "id": "p17",
+   "slug": "bcaa-growth-supplements",
+   "name": "BCAA",
+   "brandSlug": "growth-supplements",
+   "categorySlug": "aminoacidos",
+   "description": "BCAA da Growth Supplements. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 69.9,
+   "stock": null,
+   "rating": null,
+   "weight": "120 cápsulas",
+   "flavors": [],
+   "sizes": [],
+   "goals": [
+    "recuperacao"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "growth-supplements",
+    "name": "Growth Supplements"
+   },
+   "category": {
+    "slug": "aminoacidos",
+    "name": "Aminoácidos",
+    "description": "BCAA, glutamina, EAA e similares.",
+    "icon": "flask"
+   }
+  },
+  {
+   "id": "p18",
+   "slug": "glutamina-max-titanium",
+   "name": "Glutamina",
+   "brandSlug": "max-titanium",
+   "categorySlug": "aminoacidos",
+   "description": "Glutamina da Max Titanium. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 89.9,
+   "stock": null,
+   "rating": null,
+   "weight": "300 g",
+   "flavors": [],
+   "sizes": [],
+   "goals": [
+    "recuperacao"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "max-titanium",
+    "name": "Max Titanium"
+   },
+   "category": {
+    "slug": "aminoacidos",
+    "name": "Aminoácidos",
+    "description": "BCAA, glutamina, EAA e similares.",
+    "icon": "flask"
+   }
+  },
+  {
+   "id": "p19",
+   "slug": "eaa-em-po-dark-lab",
+   "name": "EAA em Pó",
+   "brandSlug": "dark-lab",
+   "categorySlug": "aminoacidos",
+   "description": "EAA em Pó da Dark Lab. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 99.9,
+   "salePrice": 84.9,
+   "stock": null,
+   "rating": null,
+   "weight": "300 g",
+   "flavors": [
+    "Limão",
+    "Frutas vermelhas"
+   ],
+   "sizes": [],
+   "goals": [
+    "recuperacao"
+   ],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "dark-lab",
+    "name": "Dark Lab"
+   },
+   "category": {
+    "slug": "aminoacidos",
+    "name": "Aminoácidos",
+    "description": "BCAA, glutamina, EAA e similares.",
+    "icon": "flask"
+   }
+  },
+  {
+   "id": "p20",
+   "slug": "coqueteleira-600-ml-integralmedica",
+   "name": "Coqueteleira 600 ml",
+   "brandSlug": "integralmedica",
+   "categorySlug": "acessorios",
+   "description": "Coqueteleira 600 ml da Integralmedica. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 29.9,
+   "salePrice": 24.9,
+   "stock": null,
+   "rating": null,
+   "flavors": [],
+   "sizes": [],
+   "goals": [],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "integralmedica",
+    "name": "Integralmedica"
+   },
+   "category": {
+    "slug": "acessorios",
+    "name": "Acessórios",
+    "description": "Coqueteleiras, garrafas e itens para o treino.",
+    "icon": "bottle"
+   }
+  },
+  {
+   "id": "p21",
+   "slug": "squeeze-2-2-litros-dark-lab",
+   "name": "Squeeze 2,2 litros",
+   "brandSlug": "dark-lab",
+   "categorySlug": "acessorios",
+   "description": "Squeeze 2,2 litros da Dark Lab. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 39.9,
+   "stock": null,
+   "rating": null,
+   "flavors": [],
+   "sizes": [],
+   "goals": [],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "dark-lab",
+    "name": "Dark Lab"
+   },
+   "category": {
+    "slug": "acessorios",
+    "name": "Acessórios",
+    "description": "Coqueteleiras, garrafas e itens para o treino.",
+    "icon": "bottle"
+   }
+  },
+  {
+   "id": "p22",
+   "slug": "garrafa-termica-750-ml-dux-nutrition",
+   "name": "Garrafa Térmica 750 ml",
+   "brandSlug": "dux-nutrition",
+   "categorySlug": "acessorios",
+   "description": "Garrafa Térmica 750 ml da DUX Nutrition. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 79.9,
+   "stock": null,
+   "rating": null,
+   "flavors": [],
+   "sizes": [],
+   "goals": [],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "dux-nutrition",
+    "name": "DUX Nutrition"
+   },
+   "category": {
+    "slug": "acessorios",
+    "name": "Acessórios",
+    "description": "Coqueteleiras, garrafas e itens para o treino.",
+    "icon": "bottle"
+   }
+  },
+  {
+   "id": "p23",
+   "slug": "hipercalorico-integralmedica",
+   "name": "Hipercalórico",
+   "brandSlug": "integralmedica",
+   "categorySlug": "outros-produtos",
+   "description": "Hipercalórico da Integralmedica. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 99.9,
+   "stock": null,
+   "rating": null,
+   "weight": "3 kg",
+   "flavors": [
+    "Chocolate",
+    "Baunilha"
+   ],
+   "sizes": [],
+   "goals": [],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "integralmedica",
+    "name": "Integralmedica"
+   },
+   "category": {
+    "slug": "outros-produtos",
+    "name": "Outros produtos",
+    "description": "Hipercalóricos, barras, pastas e mais.",
+    "icon": "package"
+   }
+  },
+  {
+   "id": "p24",
+   "slug": "barra-de-proteina-caixa-probiotica",
+   "name": "Barra de Proteína (caixa)",
+   "brandSlug": "probiotica",
+   "categorySlug": "outros-produtos",
+   "description": "Barra de Proteína (caixa) da Probiótica. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 89.9,
+   "stock": null,
+   "rating": null,
+   "weight": "12 unidades",
+   "flavors": [
+    "Chocolate",
+    "Coco"
+   ],
+   "sizes": [],
+   "goals": [],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "probiotica",
+    "name": "Probiótica"
+   },
+   "category": {
+    "slug": "outros-produtos",
+    "name": "Outros produtos",
+    "description": "Hipercalóricos, barras, pastas e mais.",
+    "icon": "package"
+   }
+  },
+  {
+   "id": "p25",
+   "slug": "pasta-de-amendoim-growth-supplements",
+   "name": "Pasta de Amendoim",
+   "brandSlug": "growth-supplements",
+   "categorySlug": "outros-produtos",
+   "description": "Pasta de Amendoim da Growth Supplements. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 39.9,
+   "salePrice": 34.9,
+   "stock": null,
+   "rating": null,
+   "weight": "1 kg",
+   "flavors": [],
+   "sizes": [],
+   "goals": [],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": true,
+   "brand": {
+    "slug": "growth-supplements",
+    "name": "Growth Supplements"
+   },
+   "category": {
+    "slug": "outros-produtos",
+    "name": "Outros produtos",
+    "description": "Hipercalóricos, barras, pastas e mais.",
+    "icon": "package"
+   }
+  },
+  {
+   "id": "p26",
+   "slug": "colageno-em-po-dux-nutrition",
+   "name": "Colágeno em Pó",
+   "brandSlug": "dux-nutrition",
+   "categorySlug": "outros-produtos",
+   "description": "Colágeno em Pó da DUX Nutrition. Descrição completa a ser cadastrada a partir dos dados oficiais do fabricante.",
+   "images": [],
+   "price": 84.9,
+   "stock": null,
+   "rating": null,
+   "weight": "300 g",
+   "flavors": [
+    "Limão",
+    "Neutro"
+   ],
+   "sizes": [],
+   "goals": [],
+   "tags": [],
+   "nutrition": null,
+   "ingredients": null,
+   "usage": null,
+   "installments": null,
+   "bestSeller": false,
+   "brand": {
+    "slug": "dux-nutrition",
+    "name": "DUX Nutrition"
+   },
+   "category": {
+    "slug": "outros-produtos",
+    "name": "Outros produtos",
+    "description": "Hipercalóricos, barras, pastas e mais.",
+    "icon": "package"
+   }
+  }
+ ],
+ "related": {
+  "p01": [
+   "p02",
+   "p03",
+   "p04",
+   "p05"
+  ],
+  "p02": [
+   "p01",
+   "p03",
+   "p04",
+   "p05"
+  ],
+  "p03": [
+   "p01",
+   "p02",
+   "p04",
+   "p05"
+  ],
+  "p04": [
+   "p01",
+   "p02",
+   "p03",
+   "p05"
+  ],
+  "p05": [
+   "p01",
+   "p02",
+   "p03",
+   "p04"
+  ],
+  "p06": [
+   "p07",
+   "p08",
+   "p09",
+   "p01"
+  ],
+  "p07": [
+   "p06",
+   "p08",
+   "p09",
+   "p02"
+  ],
+  "p08": [
+   "p06",
+   "p07",
+   "p09",
+   "p04"
+  ],
+  "p09": [
+   "p06",
+   "p07",
+   "p08",
+   "p05"
+  ],
+  "p10": [
+   "p11",
+   "p12",
+   "p19",
+   "p21"
+  ],
+  "p11": [
+   "p10",
+   "p12",
+   "p01",
+   "p06"
+  ],
+  "p12": [
+   "p10",
+   "p11",
+   "p03",
+   "p20"
+  ],
+  "p13": [
+   "p14",
+   "p15",
+   "p16",
+   "p04"
+  ],
+  "p14": [
+   "p13",
+   "p15",
+   "p16",
+   "p05"
+  ],
+  "p15": [
+   "p13",
+   "p14",
+   "p16",
+   "p02"
+  ],
+  "p16": [
+   "p13",
+   "p14",
+   "p15",
+   "p01"
+  ],
+  "p17": [
+   "p18",
+   "p19",
+   "p01",
+   "p06"
+  ],
+  "p18": [
+   "p17",
+   "p19",
+   "p02",
+   "p07"
+  ],
+  "p19": [
+   "p17",
+   "p18",
+   "p10",
+   "p21"
+  ],
+  "p20": [
+   "p21",
+   "p22",
+   "p03",
+   "p12"
+  ],
+  "p21": [
+   "p20",
+   "p22",
+   "p10",
+   "p19"
+  ],
+  "p22": [
+   "p20",
+   "p21",
+   "p04",
+   "p08"
+  ],
+  "p23": [
+   "p24",
+   "p25",
+   "p26",
+   "p03"
+  ],
+  "p24": [
+   "p23",
+   "p25",
+   "p26",
+   "p05"
+  ],
+  "p25": [
+   "p23",
+   "p24",
+   "p26",
+   "p01"
+  ],
+  "p26": [
+   "p23",
+   "p24",
+   "p25",
+   "p04"
+  ]
+ }
+}
