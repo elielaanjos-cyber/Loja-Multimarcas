@@ -4,11 +4,15 @@
 /* ===== Identidade provisória =====
    Para trocar a identidade visual da loja, altere apenas estes tokens. */
 :root {
-  --brand: #111111;
+  --brand: #0a5fae;           /* azul do cabeçalho e dos destaques */
+  --brand-strong: #07467f;    /* faixas do topo e hover */
   --brand-foreground: #ffffff;
-  --accent: #c8102e;
-  --accent-soft: #fdeff1;
-  --sale: #c8102e;
+  --accent: #0a5fae;          /* links, foco e realces */
+  --accent-soft: #e8f1fb;
+  --sale: #e5482a;            /* etiquetas de desconto e "Ofertas" */
+  --buy: #1e9e45;             /* botões de compra */
+  --buy-strong: #167c35;
+  --price: #15803d;           /* preço de venda */
   --surface: #ffffff;
   --surface-muted: #f3f3f4;
   --line: #e4e4e7;
@@ -19,7 +23,11 @@
 
 @theme inline {
   --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
   --color-brand-foreground: var(--brand-foreground);
+  --color-buy: var(--buy);
+  --color-buy-strong: var(--buy-strong);
+  --color-price: var(--price);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-sale: var(--sale);
@@ -50,3 +58,11 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Faixa rolante de avisos do topo */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee { animation: marquee 40s linear infinite; }
+.animate-marquee:hover { animation-play-state: paused; }

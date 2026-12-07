@@ -9,13 +9,13 @@ export function PriceBlock({ pricing, large = false, showBadge = true }: { prici
           <span className="sr-only">Preço original: </span>
           <s>{formatBRL(pricing.original)}</s>
           {showBadge && (
-            <span className="ml-2 rounded bg-sale px-1.5 py-0.5 text-[11px] font-bold text-white">
+            <span className="ml-2 rounded-full bg-sale px-2 py-0.5 text-[11px] font-bold text-white">
               -{pricing.discountPercent}%
             </span>
           )}
         </p>
       )}
-      <p className={`${large ? "text-3xl" : "text-lg"} font-bold text-ink`}>
+      <p className={`${large ? "text-3xl" : "text-xl"} font-extrabold text-price`}>
         <span className="sr-only">{pricing.hasSale ? "Preço promocional: " : "Preço: "}</span>
         {formatBRL(pricing.current)}
       </p>

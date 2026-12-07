@@ -190,7 +190,11 @@ Estoque (alterar) → abrir o produto na loja pública (`Ver na loja`) → desat
 A interface segue a **organização e usabilidade** de uma loja de suplementos moderna (cabeçalho compacto com busca central, barra escura de
 navegação com mega menu, carrossel, vitrines, filtros laterais, mini-carrinho), com identidade própria. Não há logotipo, textos, fotos nem
 elementos protegidos de terceiros.
-- **Tokens** (`app/globals.css`): `--brand` (preto), `--accent`/`--sale` (vermelho de destaque e promoções), superfícies e linhas. Fonte Inter hospedada localmente (`@fontsource-variable/inter`, sem Google Fonts).
+- **Tokens** (`app/globals.css`): `--brand` (azul do cabeçalho), `--brand-strong` (faixas do topo), `--buy` (botões de compra, verde), `--price` (preço, verde),
+  `--sale` (etiquetas de desconto e "Ofertas"), superfícies e linhas. Fonte Inter hospedada localmente (`@fontsource-variable/inter`, sem Google Fonts).
+- **Faixas do topo** (`components/layout/TopBars.tsx`, configuradas em `data/site.ts`): frete grátis com "falta R$ X" (só com `freeShippingThreshold` real),
+  avisos rolantes (`announcements`) e barra de campanha com contagem regressiva (`campaign`, `null` = oculta; some sozinha ao passar de `endsAt`).
+  As faixas ficam FORA do `<Suspense>` do cabeçalho: dentro dele, o PPR quebrava a retomada do trecho dinâmico da conta ("Expected the resume to render…").
 - **Nome e conteúdo comercial** (`data/site.ts`): `name` ("MINHA LOJA"), `benefits`, `contact`, `paymentMethods`, `freeShippingThreshold`, redes sociais e dados legais.
 - **Alegações comerciais só aparecem quando configuradas com dados REAIS.** Padrão: nenhuma política é exibida (sem frete grátis, desconto no PIX, parcelamento,
   cashback, selos ou notas). `freeShippingThreshold: null` ⇒ sem barra de frete grátis no mini-carrinho; `contact`/`paymentMethods` vazios ⇒ não aparecem no rodapé;

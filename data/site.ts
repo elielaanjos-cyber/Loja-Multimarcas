@@ -6,6 +6,16 @@ export const siteConfig = {
     "Loja multimarcas de suplementos alimentares, produtos esportivos e nutrição. Compare produtos de diferentes fabricantes em um só lugar.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   announcement: "Catálogo de demonstração: produtos e preços fictícios para validação do layout.",
+  /** Avisos da faixa rolante do topo (um por item). Vazio = a faixa não aparece. Use só informações reais. */
+  announcements: [
+    "Catálogo de demonstração: produtos e preços fictícios para validação do layout.",
+  ] as string[],
+  /**
+   * Barra de campanha com contagem regressiva, abaixo do cabeçalho. `null` = não aparece.
+   * Ex.: { title: "Semana da creatina", subtitle: "Descontos em toda a categoria.", href: "/categories/creatina", endsAt: "2026-12-31T23:59:59-03:00" }
+   * Some sozinha quando `endsAt` passa.
+   */
+  campaign: null as { title: string; subtitle?: string; href?: string; endsAt: string } | null,
   legal: {
     companyName: "Razão social a definir",
     cnpj: "CNPJ a definir",
