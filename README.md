@@ -130,11 +130,8 @@ configure `serverActions.allowedOrigins` no `next.config.ts`.
 
 ## Painel administrativo (Etapa 6)
 
-> **Estado de validação (Etapa 6): implementada, parcialmente validada, NÃO concluída.**
-> O ambiente onde o código foi escrito não tinha `node_modules`, PostgreSQL nem internet. O que foi **executado de verdade** até agora:
-> (a) análise sintática de todos os `.ts`/`.tsx` com o compilador do TypeScript (0 erros); (b) `tsc --strict` na camada pura (`lib/admin/schemas|stock|images|params|constants` e `lib/auth/schemas`) contra os tipos do Zod v4;
-> (c) os testes de validação (dinheiro, variante, produto, imagens, nutrição, marca/categoria, estoque) e os 4 testes **estáticos** de segurança (toda Server Action começa com `requireAdmin()`; só `actions.ts` importa o serviço; nenhum `delete`; páginas e layout exigem ADMIN), com verificação por mutação;
-> (d) a trava de banco local das suítes. **Nunca foram executados:** `prisma generate`, `tsc`/`lint`/`build` do projeto inteiro, qualquer teste que use PostgreSQL, o navegador. Rode a sequência de validação abaixo antes de confiar no painel.
+> **Estado de validação (Etapa 6): concluída.** Todas as suítes e o fluxo no navegador passaram num PostgreSQL 16 local (detalhes em `ROADMAP.md`).
+> Para os testes de navegador e o cadastro com `npm start`, defina `AUTH_SECRET` (sem ele o cadastro falha em produção, de propósito).
 
 **Acesso:** `/admin` (somente usuários `ADMIN`). Sem sessão → `/login?next=/admin`; `CUSTOMER` → redirecionado para `/`.
 Telas: `/admin` (visão geral), `/admin/produtos`, `/admin/produtos/novo`, `/admin/produtos/[id]` (edição + variantes), `/admin/marcas`, `/admin/categorias`, `/admin/estoque`.
