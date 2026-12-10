@@ -28,12 +28,15 @@ export function AddToCartButton({
   flavor,
   size,
   quantity = 1,
+  label = "Adicionar ao carrinho",
   className = "",
 }: {
   product: Product;
   flavor?: string;
   size?: string;
   quantity?: number;
+  /** Texto do botão (o cartão usa "Comprar"). */
+  label?: string;
   className?: string;
 }) {
   const { addItem } = useCart();
@@ -52,10 +55,10 @@ export function AddToCartButton({
         type="button"
         onClick={handleClick}
         disabled={unavailable}
-        className={buttonClasses("primary", className)}
+        className={buttonClasses("buy", className)}
       >
         {added ? <Check className="h-4 w-4" aria-hidden="true" /> : <ShoppingCart className="h-4 w-4" aria-hidden="true" />}
-        {unavailable ? "Indisponível" : added ? "Adicionado" : "Adicionar ao carrinho"}
+        {unavailable ? "Indisponível" : added ? "Adicionado" : label}
       </button>
       <span role="status" className="sr-only">
         {added ? `${product.name} adicionado ao carrinho` : ""}

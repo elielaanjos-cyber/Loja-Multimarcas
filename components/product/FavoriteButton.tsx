@@ -13,7 +13,7 @@ export function FavoriteButton({ productId, productName, className = "" }: { pro
       aria-label={active ? `Remover ${productName} dos favoritos` : `Adicionar ${productName} aos favoritos`}
       className={`rounded-full bg-white/90 p-2 shadow-sm hover:bg-white ${className}`}
     >
-      <Heart className={`h-5 w-5 ${active ? "fill-sale text-sale" : "text-ink"}`} aria-hidden="true" />
+      <Heart className={`h-5 w-5 ${active ? "fill-sale text-sale" : "text-brand"}`} aria-hidden="true" />
     </button>
   );
 }

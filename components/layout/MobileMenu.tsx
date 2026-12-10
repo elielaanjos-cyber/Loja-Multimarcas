@@ -24,12 +24,12 @@ export function MobileMenu({ categories, brands, goals }: { categories: Category
 
   return (
     <div className="lg:hidden">
-      <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu-mobile" className="rounded-md p-2 hover:bg-surface-muted">
+      <button type="button" onClick={() => setOpen(true)} aria-expanded={open} aria-controls="menu-mobile" className="rounded-md p-2 hover:bg-white/10">
         <Menu className="h-6 w-6" aria-hidden="true" />
         <span className="sr-only">Abrir menu</span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 flex">
+        <div className="fixed inset-0 z-50 flex text-ink">
           <div className="absolute inset-0 bg-black/50" onClick={close} aria-hidden="true" />
           <div id="menu-mobile" role="dialog" aria-modal="true" aria-label="Menu principal" className="relative h-full w-80 max-w-[85vw] overflow-y-auto bg-surface p-4 shadow-xl">
             <button type="button" onClick={close} className="mb-2 ml-auto block rounded-md p-2 hover:bg-surface-muted">
@@ -38,7 +38,7 @@ export function MobileMenu({ categories, brands, goals }: { categories: Category
             </button>
             <ul>
               <li>
-                <Link href="/products?sale=1" onClick={close} className={`${link} bg-accent font-bold text-white hover:bg-red-700`}>
+                <Link href="/products?sale=1" onClick={close} className={`${link} bg-sale font-bold text-white hover:opacity-90`}>
                   Ofertas
                 </Link>
               </li>

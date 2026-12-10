@@ -29,7 +29,7 @@ export function OptionGroup({
               onChange={() => onChange(opt)}
               className="peer sr-only"
             />
-            <span className="block rounded-md border border-line px-3 py-2 text-sm hover:bg-surface-muted peer-checked:border-brand peer-checked:bg-brand peer-checked:text-brand-foreground peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+            <span className="block min-w-24 rounded-lg border-2 border-line bg-surface px-4 py-2.5 text-center text-sm font-semibold hover:border-brand/50 peer-checked:border-brand peer-checked:bg-accent-soft peer-checked:text-brand peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
               {opt}
             </span>
           </label>

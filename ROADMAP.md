@@ -9,16 +9,16 @@
 
 - **Etapa 5** — Autenticação e contas: cadastro, login, logout, recuperação de senha por e-mail, dados e senha; sessões em banco revogáveis (Argon2id), papéis `CUSTOMER`/`ADMIN`, limitação de tentativas, testes de integração/E2E/banco fora.
 
+- **Etapa 6** — Painel administrativo essencial (`/admin`). Validada em 07/12/2026 num PostgreSQL 16 local com Next 16.5.0: `prisma generate`, `tsc`, lint e `build` sem erros;
+  `prisma migrate diff` entre o banco migrado e o `schema.prisma` sem diferença (sem drift); `test:db` 44/44, `test:auth` 29/29, `test:admin` 35/35 (36/36 com `RUN_SEED_TEST=1`);
+  `e2e.py` 58/58, `cart-compat.py` sem falhas, `run-auth-e2e.sh` sem falhas; fluxo no navegador (cadastro → promover a ADMIN → novo produto → loja pública → estoque → desativar) funcionando.
+
 ## Em andamento
-- **Etapa 6 — Painel administrativo essencial (`/admin`): IMPLEMENTADA e PARCIALMENTE VALIDADA. NÃO concluída.**
-  - [x] escrito: `requireAdmin()` + guarda no layout/páginas/actions, moldura do painel, visão geral, produtos (lista, filtros, cadastro, edição, desativação), variantes, marcas, categorias, estoque, integração com `updateTag`, seed não destrutivo, `tests/admin-integration.ts`.
-  - [x] validado (executado): sintaxe de todos os `.ts/.tsx`; `tsc --strict` da camada pura; testes de validação (schemas, estoque, imagens) e testes estáticos de segurança; trava de banco local das suítes e limpeza com escopo (código revisado; os scripts só foram executados nas partes puras).
-  - [ ] **não validado:** `prisma generate`, `tsc`/`lint`/`build` do projeto inteiro, `test:db`, `test:auth`, `test:admin` (todos exigem PostgreSQL), `RUN_SEED_TEST=1`, E2E de navegador e o fluxo completo no navegador.
-  - [ ] só marcar como concluída quando: build + `tsc` + lint passarem, os testes de integração passarem e o fluxo cadastrar → editar → estoque → loja pública → desativar funcionar no navegador.
-  - [ ] índice único parcial da variante padrão (decisão e migração), ver README.
+- [ ] Índice único parcial da variante padrão (decisão e migração), ver README.
+- [ ] Produto recém-criado pode responder 404 logo após salvar (janela do manifesto de slugs do `proxy.ts`) e, nessa situação, a página do produto desativado pode continuar servida até o cache renovar. Visto no navegador com Next 16.4.3 e 16.5.0; investigar.
 
 ## Pendências conhecidas (antes de produção)
-- [ ] Validar as migrações escritas à mão com `prisma migrate dev` em um banco vazio (ver README).
+- [x] Migrações escritas à mão conferidas: `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma` após `migrate deploy` não gera diferença.
 - [ ] Testar contra um projeto Supabase real (strings de conexão, pooler, IPv6).
 - [ ] Decidir se `next build` deve funcionar sem banco (exigiria renderização sob demanda, perdendo o pré-render).
 - [ ] Banco fora com cache frio: status HTTP é 200 + `noindex` (limitação do PPR); reavaliar em versões futuras do Next.
@@ -33,7 +33,7 @@
 - [ ] Painel: revisão de segurança profissional (CSRF/Origin em produção, limites de taxa nas actions, 2FA para ADMIN) e auditoria de ações administrativas.
 
 ## Próximas etapas
-1. **Validar e fechar a Etapa 6** (ver "Em andamento"); depois, em etapas próprias: revisão de segurança do painel, auditoria administrativa (`AdminAuditLog`), histórico de movimentações de estoque (`StockMovement`), upload de imagens em storage externo.
+1. Em etapas próprias: revisão de segurança do painel, auditoria administrativa (`AdminAuditLog`), histórico de movimentações de estoque (`StockMovement`), upload de imagens em storage externo.
 2. **Checkout, pagamento e frete** (usar `Decimal` no servidor; revalidar preço/estoque no pedido).
 4. Imagens reais (storage), avaliações reais, dados nutricionais oficiais.
 5. Objetivos como tabela, se precisarem ser editáveis.

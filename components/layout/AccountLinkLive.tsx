@@ -10,8 +10,8 @@ export async function AccountLinkLive() {
   const state = await getAuthState();
   if (state.status === "authenticated") {
     const first = state.user.name.split(" ")[0];
-    return <AccountLink href="/account" label={`Olá, ${first}`} ariaLabel={`Minha conta (${state.user.name})`} />;
+    return <AccountLink href="/account" label={`Olá, ${first}|Minha conta`} ariaLabel={`Minha conta (${state.user.name})`} />;
   }
-  if (state.status === "anonymous") return <AccountLink href="/login" label="Entrar" ariaLabel="Entrar ou criar conta" />;
+  if (state.status === "anonymous") return <AccountLink href="/login" label="Entrar|ou criar conta" ariaLabel="Entrar ou criar conta" />;
   return <AccountLink />;
 }
