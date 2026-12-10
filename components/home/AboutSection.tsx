@@ -3,7 +3,7 @@ import { siteConfig } from "@/data/site";
 
 export function AboutSection() {
   return (
-    <section aria-labelledby="sobre" className="mt-16 bg-surface-muted py-12">
+    <section aria-labelledby="sobre" className="mt-16 bg-surface py-12">
       <Container className="grid gap-6 lg:grid-cols-2 lg:items-center">
         <div>
           <h2 id="sobre" className="text-2xl font-extrabold">Sobre a {siteConfig.name}</h2>

@@ -9,10 +9,10 @@ export function PromoBanners({ banners }: { banners: Banner[] }) {
       <ul className="grid gap-4 sm:grid-cols-2">
         {banners.map((b) => (
           <li key={b.id}>
-            <Link href={b.cta.href} className={`group flex min-h-32 items-center justify-between gap-4 rounded-xl bg-gradient-to-br ${b.gradient} p-6 text-white`}>
+            <Link href={b.cta.href} className={`group flex min-h-40 items-center justify-between gap-4 rounded-xl bg-gradient-to-br ${b.gradient} p-6 text-white`}>
               <span>
-                <span className="block text-xs font-bold uppercase tracking-widest text-red-200">{b.eyebrow}</span>
-                <span className="mt-1 block text-2xl font-black leading-tight">{b.title}</span>
+                <span className="block text-xs font-bold uppercase tracking-widest text-white/80">{b.eyebrow}</span>
+                <span className="mt-1 block text-2xl font-black uppercase italic leading-tight">{b.title}</span>
                 <span className="mt-1 block text-sm text-zinc-200">{b.subtitle}</span>
               </span>
               <span className="flex shrink-0 items-center gap-1 text-sm font-bold uppercase tracking-wide">

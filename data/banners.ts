@@ -15,7 +15,7 @@ export const banners: Banner[] = [
     title: "Proteínas das principais marcas",
     subtitle: "Compare opções de diferentes fabricantes em um só lugar.",
     cta: { label: "Ver proteínas", href: "/categories/proteinas" },
-    gradient: "from-zinc-900 via-zinc-800 to-teal-900",
+    gradient: "from-sky-600 via-blue-700 to-indigo-900",
   },
   {
     id: "ofertas",
@@ -23,7 +23,7 @@ export const banners: Banner[] = [
     title: "Produtos em promoção",
     subtitle: "Veja os itens com preço promocional no catálogo.",
     cta: { label: "Ver ofertas", href: "/products?sale=1" },
-    gradient: "from-teal-900 via-teal-800 to-zinc-900",
+    gradient: "from-orange-500 via-red-600 to-rose-800",
   },
   {
     id: "marcas",
@@ -31,7 +31,7 @@ export const banners: Banner[] = [
     title: "Compre pela sua marca preferida",
     subtitle: "Growth, Max Titanium, Integralmedica, DUX, Dark Lab, Probiótica e outras.",
     cta: { label: "Explorar catálogo", href: "/products" },
-    gradient: "from-slate-900 via-zinc-800 to-slate-700",
+    gradient: "from-emerald-600 via-teal-700 to-sky-900",
   },
 ];
 
@@ -43,7 +43,7 @@ export const secondaryBanners: Banner[] = [
     title: "Produtos em promoção",
     subtitle: "Veja os itens com preço promocional.",
     cta: { label: "Ver ofertas", href: "/products?sale=1" },
-    gradient: "from-red-700 to-red-900",
+    gradient: "from-orange-500 to-red-700",
   },
   {
     id: "promo-mais-vendidos",
@@ -51,6 +51,6 @@ export const secondaryBanners: Banner[] = [
     title: "Mais vendidos",
     subtitle: "Os produtos que mais saem da loja.",
     cta: { label: "Ver mais vendidos", href: "/products?best=1" },
-    gradient: "from-zinc-800 to-zinc-950",
+    gradient: "from-blue-700 to-indigo-950",
   },
 ];

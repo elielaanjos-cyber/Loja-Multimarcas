@@ -191,7 +191,7 @@ A interface segue a **organização e usabilidade** de uma loja de suplementos m
 navegação com mega menu, carrossel, vitrines, filtros laterais, mini-carrinho), com identidade própria. Não há logotipo, textos, fotos nem
 elementos protegidos de terceiros.
 - **Tokens** (`app/globals.css`): `--brand` (azul do cabeçalho), `--brand-strong` (faixas do topo), `--buy` (botões de compra, verde), `--price` (preço, verde),
-  `--sale` (etiquetas de desconto e "Ofertas"), superfícies e linhas. Fonte Inter hospedada localmente (`@fontsource-variable/inter`, sem Google Fonts).
+  `--sale` (etiquetas de desconto e "Ofertas"), superfícies e linhas. Fonte Arial (do sistema); fundo das páginas em `--page` (cinza claro, cartões brancos).
 - **Faixas do topo** (`components/layout/TopBars.tsx`, configuradas em `data/site.ts`): frete grátis com "falta R$ X" (só com `freeShippingThreshold` real),
   avisos rolantes (`announcements`) e barra de campanha com contagem regressiva (`campaign`, `null` = oculta; some sozinha ao passar de `endsAt`).
   As faixas ficam FORA do `<Suspense>` do cabeçalho: dentro dele, o PPR quebrava a retomada do trecho dinâmico da conta ("Expected the resume to render…").

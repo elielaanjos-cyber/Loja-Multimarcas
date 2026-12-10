@@ -12,7 +12,7 @@ export function ShopChrome({ children }: { children: React.ReactNode }) {
     <>
       <TopBars />
       <Header />
-      <main id="conteudo" className="flex-1">{children}</main>
+      <main id="conteudo" className="flex-1 bg-page pb-4">{children}</main>
       <Footer />
     </>
   );

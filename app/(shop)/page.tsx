@@ -14,26 +14,24 @@ import { ProductRail } from "@/components/product/ProductRail";
 export default async function HomePage() {
   const [products, categories, brands] = await Promise.all([getProducts(), getCategories(), getBrands()]);
 
-  const bestSellers = products.filter((p) => p.bestSeller).slice(0, 8);
+  const bestSellers = products.filter((p) => p.bestSeller).slice(0, 5);
   const deals = products
     .filter((p) => getPricing(p).hasSale)
     .sort((a, b) => getPricing(b).discountPercent - getPricing(a).discountPercent)
-    .slice(0, 8);
+    .slice(0, 5);
   const categoryShelves = categories
-    .map((category) => ({ category, items: products.filter((p) => p.categorySlug === category.slug).slice(0, 4) }))
+    .map((category) => ({ category, items: products.filter((p) => p.categorySlug === category.slug).slice(0, 5) }))
     .filter((s) => s.items.length >= 3)
     .slice(0, 3);
   const brandShelves = brands
-    .map((brand) => ({ brand, items: products.filter((p) => p.brandSlug === brand.slug).slice(0, 4) }))
+    .map((brand) => ({ brand, items: products.filter((p) => p.brandSlug === brand.slug).slice(0, 5) }))
     .filter((s) => s.items.length >= 3)
     .slice(0, 2);
 
   return (
     <>
-      <Container className="pt-4 sm:pt-6">
-        <h1 className="sr-only">Suplementos e nutrição esportiva das melhores marcas</h1>
-        <HeroBanner banners={banners} />
-      </Container>
+      <h1 className="sr-only">Suplementos e nutrição esportiva das melhores marcas</h1>
+      <HeroBanner banners={banners} />
 
       <BenefitsStrip />
       <PromoBanners banners={secondaryBanners} />
