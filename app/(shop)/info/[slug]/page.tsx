@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { infoPages } from "@/data/site";
 import { Container } from "@/components/ui/Container";
+import { SimpleText } from "@/components/ui/SimpleText";
+import { getSiteSettings } from "@/lib/site/content";
 
 export function generateStaticParams() {
   return infoPages.map((p) => ({ slug: p.slug }));
@@ -18,14 +20,18 @@ async function InfoContent({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const page = infoPages.find((p) => p.slug === slug);
   if (!page) notFound();
+  const body = (await getSiteSettings()).pages[slug];
   return (
     <Container className="py-12">
       <article className="mx-auto max-w-2xl">
         <h1 className="text-2xl font-extrabold sm:text-3xl">{page.title}</h1>
-        <p className="mt-4 text-ink-muted">
-          Este conteúdo será publicado com o texto oficial da loja. Nenhuma informação legal ou de política foi
-          definida ainda.
-        </p>
+        <div className="mt-4">
+          {body ? (
+            <SimpleText text={body} />
+          ) : (
+            <p className="text-ink-muted">Este conteúdo será publicado em breve.</p>
+          )}
+        </div>
       </article>
     </Container>
   );

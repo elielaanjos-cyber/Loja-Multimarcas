@@ -173,3 +173,64 @@ model AuthRateLimit {
   @@index([key, createdAt])
   @@map("auth_rate_limits")
 }
+
+// ---------- Conteúdo editável pelo painel (banners, configurações, imagens enviadas) ----------
+
+enum BannerPlacement {
+  /// Carrossel principal da home.
+  HERO
+  /// Banners menores, abaixo do carrossel.
+  PROMO
+}
+
+/// Banner da home. Com imagem: a imagem ocupa o banner (textos opcionais por cima). Sem imagem: fundo colorido (`style`) + textos.
+model Banner {
+  id             String          @id @default(cuid())
+  placement      BannerPlacement @default(HERO)
+  eyebrow        String?
+  title          String?
+  subtitle       String?
+  ctaLabel       String?
+  /// Para onde o banner leva ao ser clicado (caminho interno ou URL).
+  ctaHref        String?
+  imageUrl       String?
+  /// Imagem alternativa para celular (opcional).
+  mobileImageUrl String?
+  /// Chave de um fundo pré-definido (lib/site/banner-styles.ts), usado quando não há imagem.
+  style          String          @default("azul")
+  isActive       Boolean         @default(true)
+  sortOrder      Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([placement, isActive, sortOrder])
+  @@map("banners")
+}
+
+/// Configurações gerais do site (nome, contatos, cores, textos...). Uma linha por grupo; `value` é validado por Zod (lib/site/settings-schema.ts).
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+/// Imagem enviada pelo painel. Guardada no próprio banco para funcionar em qualquer hospedagem (sem disco persistente nem storage externo).
+/// Servida em /media/<id> com cache longo (o conteúdo de um id nunca muda).
+model MediaFile {
+  id        String   @id @default(cuid())
+  /// Nome original do arquivo (só para exibição no painel).
+  name      String
+  mimeType  String
+  size      Int
+  width     Int?
+  height    Int?
+  /// SHA-256 do conteúdo: o mesmo arquivo enviado duas vezes reaproveita o registro.
+  sha256    String   @unique
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("media_files")
+}

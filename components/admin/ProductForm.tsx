@@ -1,13 +1,13 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { createProductAction, updateProductAction } from "@/lib/admin/actions";
 import { formatNutritionRows } from "@/lib/admin/schemas";
-import { validateImageRef } from "@/lib/admin/images";
 import type { AdminProductDetail, Option } from "@/lib/admin/queries";
 import type { FormState } from "@/lib/auth/action-state";
 import { err, FormMessage } from "@/components/auth/FormParts";
 import { AdminCheck, AdminField, AdminSelect, AdminSubmit, AdminTextArea } from "@/components/admin/fields";
 import { Card } from "@/components/admin/ui";
+import { ImageUploader } from "@/components/admin/ImageUploader";
 
 const initial: FormState = {};
 const nutritionOf = (n: unknown) => n as { servingSize?: string; servingsPerContainer?: string } | null;
@@ -31,8 +31,6 @@ export function ProductForm({
   const on = (key: string, fallback: boolean) => (state.values ? state.values[key] === "on" : fallback);
   const selectedGoals = state.values ? (state.values.goals ?? "").split(",").filter(Boolean) : (product?.goals ?? []);
   const nutrition = nutritionOf(product?.nutrition ?? null);
-  const [images, setImages] = useState(state.values?.images ?? product?.images.join("\n") ?? "");
-  const previews = images.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && validateImageRef(l) === null).slice(0, 10);
   const option = (o: Option) => ({ value: o.id, label: o.isActive ? o.name : `${o.name} (inativa)` });
 
   return (
@@ -67,23 +65,12 @@ export function ProductForm({
         </Card>
       )}
 
-      <Card title="Imagens" description="Uma por linha; a primeira é a imagem principal. Use URL http(s) ou um caminho de public/ (ex.: /produtos/whey.jpg). Não há upload nesta etapa.">
-        <AdminTextArea
-          label="Endereços das imagens" name="images" value={images} onChange={setImages} error={err(state, "images")} required={false} rows={4}
-          placeholder={"https://exemplo.com/foto-1.jpg\n/produtos/foto-2.jpg"}
-          hint="URLs de outros sites precisam estar liberadas no navegador do cliente; prefira arquivos em public/."
+      <Card title="Fotos do produto" description="Envie as fotos direto do computador ou do celular. A primeira é a foto principal; use as setas para mudar a ordem.">
+        <ImageUploader
+          name="images" label="Fotos" multiple max={10} error={err(state, "images")}
+          defaultValue={(state.values?.images ?? product?.images.join("\n") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean)}
+          hint="Formatos: JPG, PNG, WEBP. Fotos grandes são reduzidas automaticamente. Fundo branco fica melhor na loja."
         />
-        {previews.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pré-visualização das imagens">
-            {previews.map((src, i) => (
-              <li key={`${src}-${i}`} className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element -- pré-visualização de URL arbitrária (o domínio não está em images.remotePatterns) */}
-                <img src={src} alt={`Pré-visualização ${i + 1}`} referrerPolicy="no-referrer" className="h-20 w-20 rounded border border-line bg-surface-muted object-contain" />
-                {i === 0 && <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-center text-[10px] font-semibold text-white">Principal</span>}
-              </li>
-            ))}
-          </ul>
-        )}
       </Card>
 
       <Card title="Classificação">

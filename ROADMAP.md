@@ -13,6 +13,8 @@
   `prisma migrate diff` entre o banco migrado e o `schema.prisma` sem diferença (sem drift); `test:db` 44/44, `test:auth` 29/29, `test:admin` 35/35 (36/36 com `RUN_SEED_TEST=1`);
   `e2e.py` 58/58, `cart-compat.py` sem falhas, `run-auth-e2e.sh` sem falhas; fluxo no navegador (cadastro → promover a ADMIN → novo produto → loja pública → estoque → desativar) funcionando.
 
+- **Etapa 7** — Painel completo para o dono da loja: banners da home, aparência (nome, logotipo, cores), faixas do topo, contatos/rodapé, textos da home e das páginas institucionais, upload de imagens (guardadas no PostgreSQL), exclusão de produtos/variantes/marcas/categorias, acesso de administrador por `ADMIN_EMAILS`.
+
 ## Em andamento
 - [ ] Índice único parcial da variante padrão (decisão e migração), ver README.
 - [ ] Produto recém-criado pode responder 404 logo após salvar (janela do manifesto de slugs do `proxy.ts`) e, nessa situação, a página do produto desativado pode continuar servida até o cache renovar. Visto no navegador com Next 16.4.3 e 16.5.0; investigar.

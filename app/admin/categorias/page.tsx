@@ -5,6 +5,8 @@ import { CatalogUnavailableError } from "@/lib/catalog-errors";
 import { queryAdminCategories } from "@/lib/admin/queries";
 import { setCategoryActiveAction } from "@/lib/admin/actions";
 import { ActionButton } from "@/components/admin/ActionButton";
+import { ConfirmAction } from "@/components/admin/ConfirmAction";
+import { deleteCategoryAction } from "@/lib/admin/content-actions";
 import { CategoryForm } from "@/components/admin/BrandCategoryForms";
 import { ActiveBadge, AdminUnavailable, Card, EmptyState, PageHeader } from "@/components/admin/ui";
 
@@ -22,7 +24,7 @@ export default async function AdminCategoriesPage() {
   }
   return (
     <>
-      <PageHeader title="Categorias" description="Categorias vinculadas a produtos não são apagadas: desative-as. Uma categoria inativa oculta seus produtos na loja. O ícone vem de uma lista fixa (o modelo não tem imagem de categoria)." />
+      <PageHeader title="Categorias" description="Categorias sem produtos podem ser excluídas; as que têm produtos podem ser desativadas. Uma categoria inativa oculta seus produtos na loja. O ícone vem de uma lista fixa (o modelo não tem imagem de categoria)." />
       <Card title="Nova categoria" className="mb-5"><CategoryForm icons={categoryIconKeys} /></Card>
       {categories.length === 0 ? (
         <EmptyState title="Nenhuma categoria cadastrada">Cadastre a primeira acima.</EmptyState>
@@ -39,6 +41,7 @@ export default async function AdminCategoriesPage() {
               <div className="space-y-4 border-t border-line p-4">
                 <CategoryForm category={c} icons={categoryIconKeys} />
                 <ActionButton action={setCategoryActiveAction} fields={{ id: c.id, active: c.isActive ? "0" : "1" }}>{c.isActive ? "Desativar categoria" : "Ativar categoria"}</ActionButton>
+                {c.productCount === 0 && <ConfirmAction action={deleteCategoryAction} fields={{ id: c.id }} label="Excluir categoria" question="Excluir esta categoria?" className="ml-2" />}
               </div>
             </details>
           ))}

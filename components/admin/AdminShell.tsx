@@ -1,17 +1,18 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { LogOut, Menu, Store } from "lucide-react";
-import { siteConfig } from "@/data/site";
+import { getSiteSettings } from "@/lib/site/content";
 import { logoutAction } from "@/lib/auth/actions";
 import { AdminIdentity } from "@/components/admin/AdminIdentity";
 import { AdminNavLinks, AdminNavStatic, AdminTitle } from "@/components/admin/AdminNav";
 
 const sideLink = "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold text-zinc-300 hover:bg-white/10 hover:text-white";
 
-function Brand() {
+async function Brand() {
+  const { name } = await getSiteSettings();
   return (
     <div className="px-5 py-5">
-      <p className="text-lg font-black tracking-[0.12em] text-white">{siteConfig.name}</p>
+      <p className="text-lg font-black tracking-[0.12em] text-white">{name}</p>
       <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Painel administrativo</p>
     </div>
   );

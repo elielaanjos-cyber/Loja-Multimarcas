@@ -1,6 +1,6 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { TopBars } from "@/components/layout/TopBars";
+import { SiteTopBars, ThemeStyle } from "@/components/layout/SiteExtras";
 
 /**
  * Moldura da loja pública (cabeçalho, conteúdo, rodapé). Usada pelo layout do grupo `app/(shop)` e pelo
@@ -10,7 +10,8 @@ import { TopBars } from "@/components/layout/TopBars";
 export function ShopChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <TopBars />
+      <ThemeStyle />
+      <SiteTopBars />
       <Header />
       <main id="conteudo" className="flex-1 bg-page pb-4">{children}</main>
       <Footer />

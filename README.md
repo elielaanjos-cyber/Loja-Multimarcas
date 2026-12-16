@@ -128,6 +128,36 @@ configure `serverActions.allowedOrigins` no `next.config.ts`.
 **Regras que não podem ser quebradas** (aprendidas em testes): (1) páginas com `[slug]` leem `params` dentro de `<Suspense>` (senão a regeneração após `revalidatePath` retorna HTTP 500);
 (2) `getAuthState` chama `unstable_rethrow` (senão engole o sinal interno do PPR); (3) o catálogo de `Header`/`Footer` fica sob `<Suspense>`; (4) nada na camada de auth lança erro no render dinâmico (devolve estado).
 
+## Painel do dono da loja — como acessar e o que dá para mudar
+
+**Acessar:** abra `https://SEU-SITE/admin`. Só entram contas com papel **ADMIN** (a senha é a da sua conta, com as mesmas proteções do login da loja).
+
+**Criar o seu acesso (uma vez só):**
+1. No `.env` (ou nas variáveis de ambiente da hospedagem), coloque o seu e-mail: `ADMIN_EMAILS="voce@exemplo.com"` (vários: separe por vírgula) e reinicie o site.
+2. Entre em `/cadastro` e crie a conta com **esse mesmo e-mail** e a senha que quiser (mínimo 10 caracteres). Pronto: a conta já nasce ADMIN. Se a conta já existia, basta sair e entrar de novo.
+3. Faça isso logo após configurar a variável: o e-mail do cadastro não é verificado.
+4. Esqueceu a senha? Use "Esqueci minha senha" no `/login` (exige SMTP configurado em produção). Alternativa sem variável: `npm run user:role -- email@exemplo.com ADMIN`.
+
+**O que dá para ajustar sem mexer em código**
+| Tela | O que faz |
+|---|---|
+| Produtos | Criar, editar, **excluir** ou desativar; preço, promoção, estoque, marca, categoria, descrição, tamanhos/sabores e **fotos enviadas do computador/celular** (reordenar, trocar, remover). |
+| Marcas / Categorias | Criar, editar, desativar e excluir (só quando não têm produtos). Logotipo da marca por upload. |
+| Estoque | Quantidades de todas as variações numa tela só. |
+| Banners | Carrossel principal e banners menores da home: imagem (computador e celular), textos, botão/link, cor de fundo, ordem (setas), esconder ou excluir. |
+| Aparência e textos | Nome da loja, logotipo, **cores** do site, faixa rolante de avisos, frete grátis ("falta R$ X"), campanha com contagem regressiva, vantagens da home, seção "Sobre", telefone, WhatsApp, e-mail, redes sociais, formas de pagamento, razão social/CNPJ/endereço. |
+| Páginas | Texto de "Sobre nós", "Trocas e devoluções", políticas etc. (linha em branco = novo parágrafo; `# ` = subtítulo; `- ` = lista). |
+| Imagens | Galeria de tudo que foi enviado: copiar link, ver onde está em uso, apagar as não usadas. |
+
+As alterações aparecem na loja na hora (o cache é expirado ao salvar).
+
+**Onde ficam os dados:** tudo no mesmo PostgreSQL do catálogo. Tabelas novas (migração `add_site_content`): `banners`, `site_settings` (configurações em JSON, validadas por `lib/site/settings-schema.ts`; sem nada gravado valem os padrões de `data/site.ts`) e `media_files` (imagens enviadas).
+As **imagens ficam no banco** e são servidas em `/media/<id>` com cache de 1 ano (o conteúdo de um id nunca muda). Assim o upload funciona em qualquer hospedagem (Vercel, VPS, PC) sem disco persistente nem conta em serviço de storage. As fotos são reduzidas no navegador antes do envio (lado maior até 1600 px; banners 2400 px; WEBP), o que costuma dar 100–500 KB por foto; limite de 8 MB por arquivo. Só JPG, PNG, WEBP, GIF e AVIF (o formato é conferido pelos bytes; SVG é recusado).
+Se um dia o volume de imagens crescer muito (milhares), vale mover para um storage (Supabase Storage/Cloudinary) mantendo o mesmo campo de URL.
+
+**Segurança:** toda Server Action nova começa com `requireAdmin()` (teste estático cobre `lib/admin/actions.ts` e `lib/admin/content-actions.ts`); o upload (`/api/admin/upload`) confere a origem (CSRF) e o papel ADMIN antes de ler o arquivo. Exclusões definitivas ficam em `lib/admin/content-service.ts` (o `lib/admin/service.ts` continua sem apagar nada) e pedem confirmação na tela.
+Excluir um produto apaga as variações; carrinhos já salvos no navegador de clientes apenas deixam de achá-lo (prefira **Desativar** se o produto pode voltar).
+
 ## Painel administrativo (Etapa 6)
 
 > **Estado de validação (Etapa 6): concluída.** Todas as suítes e o fluxo no navegador passaram num PostgreSQL 16 local (detalhes em `ROADMAP.md`).
@@ -148,8 +178,8 @@ Telas: `/admin` (visão geral), `/admin/produtos`, `/admin/produtos/novo`, `/adm
 - *Estoque:* `/admin/estoque` (ou o campo de cada variante). **Vazio = "não informado"; `0` = sem estoque.** Nunca negativo (validação no servidor + `CHECK` do banco).
   "Estoque baixo" = de 1 a `LOW_STOCK_THRESHOLD` (5; `lib/admin/constants.ts`). Não há histórico de movimentações nesta etapa.
 - *Marcas e categorias:* cadastro e edição nas respectivas telas. **Não há exclusão**: desative. Marca/categoria inativa oculta os produtos vinculados na loja (o painel avisa quantos); o banco ainda impede apagar marca/categoria com produtos (`ON DELETE RESTRICT`).
-- *Desativar produto/variante:* desativação lógica (continua no banco; ids `pNN`, carrinhos e favoritos continuam válidos). O painel nunca apaga registros.
-- *Imagens:* **por referência**, uma por linha (a primeira é a principal): URL `http(s)` ou caminho de `public/` (ex.: `/produtos/whey.jpg`, conferido no servidor). Não há upload nem Base64 no banco.
+- *Desativar produto/variante:* desativação lógica (continua no banco; ids `pNN`, carrinhos e favoritos continuam válidos). Para apagar de vez, use "Excluir" (pede confirmação).
+- *Imagens:* **upload** pelo painel (ver "Painel do dono da loja" acima) ou link `http(s)`/caminho de `public/` (conferido no servidor).
   URLs externas são exibidas sem otimização do `next/image` (`unoptimized`), para um domínio não configurado não derrubar a página. Prefira arquivos em `public/` até haver um storage.
   *Storage futuro (pendente, exige credenciais):* Supabase Storage ou Cloudinary, com upload feito por Server Action usando chave **só no servidor** (nunca `NEXT_PUBLIC_*`); o painel passaria a gravar a URL devolvida no mesmo campo `images`.
 
@@ -199,7 +229,7 @@ elementos protegidos de terceiros.
 - **Alegações comerciais só aparecem quando configuradas com dados REAIS.** Padrão: nenhuma política é exibida (sem frete grátis, desconto no PIX, parcelamento,
   cashback, selos ou notas). `freeShippingThreshold: null` ⇒ sem barra de frete grátis no mini-carrinho; `contact`/`paymentMethods` vazios ⇒ não aparecem no rodapé;
   parcelamento só aparece se o produto tiver dados reais; avaliações só quando existirem.
-- **Banners** (`data/banners.ts`): hoje gradientes; substitua por imagens das campanhas.
+- **Banners**: editáveis no painel (`/admin/banners`); os iniciais vêm da migração `add_site_content`.
 - **Navegação**: `components/layout/DesktopNav.tsx` (dropdowns por CSS: hover e foco de teclado), `SearchBox.tsx` (sugestões), `CartDrawer.tsx` (mini-carrinho), `MobileMenu.tsx`.
 - **Catálogo**: filtros por categoria, marca, objetivo, sabor, tamanho/peso (derivados das variações no banco), promoção, mais vendidos e preço; ordenação; 12 por página (`PAGE_SIZE`, parâmetro `pg`).
   Rótulos de tamanho vêm de `ProductVariant.size`.
@@ -210,7 +240,7 @@ elementos protegidos de terceiros.
 `data/` seeds e conteúdo institucional · `prisma/` schema, migrações e seed · `proxy.ts` · `tests/`.
 
 ## Identidade visual
-Tokens em `app/globals.css`; nome e textos legais em `data/site.ts`; banners em `data/banners.ts`.
+Tokens em `app/globals.css` (as cores escolhidas no painel sobrescrevem `--brand`, `--buy`, `--sale` e `--price`); nome, textos e banners editáveis em `/admin` (padrões em `data/site.ts`).
 
 ## Notas do Next.js 16
 Cache Components: `new Date()` e APIs de runtime exigem `"use cache"` ou `<Suspense>`. Consulte `node_modules/next/dist/docs/` antes de
