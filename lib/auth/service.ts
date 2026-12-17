@@ -1,4 +1,5 @@
 import "server-only";
+import { isEnvAdminEmail } from "@/lib/auth/admin-emails";
 import { Prisma, type UserRole } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
 import {
@@ -137,7 +138,13 @@ export async function registerUser(input: {
   let user;
   try {
     user = await db.user.create({
-      data: { name: input.name, email: input.email, passwordHash: await hashPassword(input.password), lastLoginAt: new Date() },
+      data: {
+        name: input.name,
+        email: input.email,
+        passwordHash: await hashPassword(input.password),
+        lastLoginAt: new Date(),
+        ...(isEnvAdminEmail(input.email) ? { role: "ADMIN" as const } : {}),
+      },
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return taken; // corrida entre dois cadastros
@@ -171,7 +178,9 @@ export async function loginUser(input: {
     return { ok: false, error: "invalid_credentials" };
   }
   await clearAttempts([emailKey]);
-  await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  const promote = user.role !== "ADMIN" && isEnvAdminEmail(user.email);
+  await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), ...(promote ? { role: "ADMIN" as const } : {}) } });
+  if (promote) user.role = "ADMIN";
   const session = await createSession(user.id, input.userAgent);
   if (Math.random() < 0.1) void housekeeping().catch(() => {});
   return { ok: true, user: toAuthUser(user), ...session };

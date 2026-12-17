@@ -1,7 +1,6 @@
-import { banners, secondaryBanners } from "@/data/banners";
 import { getBrands, getCategories, getProducts } from "@/lib/catalog";
 import { getPricing } from "@/lib/pricing";
-import { Container } from "@/components/ui/Container";
+import { getHomeBanners, getSiteSettings } from "@/lib/site/content";
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { BenefitsStrip } from "@/components/home/BenefitsStrip";
 import { PromoBanners } from "@/components/home/PromoBanners";
@@ -12,7 +11,14 @@ import { AboutSection } from "@/components/home/AboutSection";
 import { ProductRail } from "@/components/product/ProductRail";
 
 export default async function HomePage() {
-  const [products, categories, brands] = await Promise.all([getProducts(), getCategories(), getBrands()]);
+  const [products, categories, brands, heroBanners, promoBanners, settings] = await Promise.all([
+    getProducts(),
+    getCategories(),
+    getBrands(),
+    getHomeBanners("HERO"),
+    getHomeBanners("PROMO"),
+    getSiteSettings(),
+  ]);
 
   const bestSellers = products.filter((p) => p.bestSeller).slice(0, 5);
   const deals = products
@@ -30,11 +36,11 @@ export default async function HomePage() {
 
   return (
     <>
-      <h1 className="sr-only">Suplementos e nutrição esportiva das melhores marcas</h1>
-      <HeroBanner banners={banners} />
+      <h1 className="sr-only">{settings.tagline || settings.name}</h1>
+      <HeroBanner banners={heroBanners} />
 
-      <BenefitsStrip />
-      <PromoBanners banners={secondaryBanners} />
+      <BenefitsStrip benefits={settings.benefits} />
+      <PromoBanners banners={promoBanners} />
 
       <Section id="categorias" title="Categorias em destaque">
         <FeaturedCategories categories={categories} />
@@ -64,7 +70,7 @@ export default async function HomePage() {
         </Section>
       ))}
 
-      <AboutSection />
+      <AboutSection name={settings.name} about={settings.about} />
     </>
   );
 }

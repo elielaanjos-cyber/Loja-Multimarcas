@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { siteConfig } from "@/data/site";
+import { getSiteSettings } from "@/lib/site/content";
 import type { FormState } from "@/lib/auth/action-state";
 import { RESET_TOKEN_TTL_MS } from "@/lib/auth/constants";
 import { getAuthState } from "@/lib/auth/dal";
@@ -122,7 +123,7 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
       // Depois da resposta: o tempo de envio não distingue e-mail existente de inexistente.
       after(async () => {
         try {
-          await sendMail({ to: mail.to, ...resetPasswordEmail({ name: mail.name, link, siteName: siteConfig.name, ttlMinutes: RESET_TOKEN_TTL_MS / 60_000 }) });
+          await sendMail({ to: mail.to, ...resetPasswordEmail({ name: mail.name, link, siteName: (await getSiteSettings()).name, ttlMinutes: RESET_TOKEN_TTL_MS / 60_000 }) });
         } catch (error) {
           logFailure("envio do e-mail de recuperação", error);
         }

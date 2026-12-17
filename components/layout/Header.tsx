@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/data/site";
+import { getSiteSettings } from "@/lib/site/content";
 import { getBrands, getCategories, getGoals, getProducts } from "@/lib/catalog";
 import { CatalogUnavailableError } from "@/lib/catalog-errors";
 import { getPricing } from "@/lib/pricing";
@@ -25,11 +26,12 @@ async function orEmpty<T>(load: () => Promise<T[]>): Promise<T[]> {
 }
 
 async function HeaderContent() {
-  const [brands, categories, products, goals] = await Promise.all([
+  const [brands, categories, products, goals, settings] = await Promise.all([
     orEmpty(getBrands),
     orEmpty(getCategories),
     orEmpty(getProducts),
     getGoals(),
+    getSiteSettings(),
   ]);
 
   const navCategories = categories.map((c) => ({
@@ -48,7 +50,7 @@ async function HeaderContent() {
         <div className="bg-brand text-brand-foreground">
           <Container className="flex items-center gap-2 py-3 sm:gap-4">
             <MobileMenu categories={categories} brands={brands} goals={goals} />
-            <Logo />
+            <Logo name={settings.name} logoUrl={settings.logoUrl} />
             <SearchBox
               id="busca-desktop"
               className="mx-2 hidden min-w-0 max-w-2xl flex-1 md:block lg:mx-6"
@@ -69,16 +71,21 @@ async function HeaderContent() {
           </Container>
         </div>
         <DesktopNav categories={navCategories} brands={brands} goals={goals} />
-        <CampaignBar />
-        <CartDrawer freeShippingThreshold={siteConfig.freeShippingThreshold} />
+        <CampaignBar campaign={settings.campaign} />
+        <CartDrawer freeShippingThreshold={settings.freeShippingThreshold} />
     </header>
   );
 }
 
-function Logo() {
+function Logo({ name = siteConfig.name, logoUrl = null }: { name?: string; logoUrl?: string | null }) {
   return (
-    <Link href="/" className="shrink-0 text-xl font-black italic tracking-[0.08em] sm:text-2xl" aria-label={`${siteConfig.name} - página inicial`}>
-      {siteConfig.name}
+    <Link href="/" className="shrink-0 text-xl font-black italic tracking-[0.08em] sm:text-2xl" aria-label={`${name} - página inicial`}>
+      {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- logotipo enviado pelo painel (proporção livre)
+        <img src={logoUrl} alt={name} className="h-9 w-auto max-w-[9rem] object-contain sm:h-11 sm:max-w-[13rem]" />
+      ) : (
+        name
+      )}
     </Link>
   );
 }

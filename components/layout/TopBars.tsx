@@ -2,13 +2,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Truck } from "lucide-react";
-import { siteConfig } from "@/data/site";
 import { useCart } from "@/hooks/useCart";
 import { useHydrated } from "@/hooks/useHydrated";
 import { formatBRL } from "@/lib/format";
 
 /**
- * Faixa de frete grátis: só aparece quando `siteConfig.freeShippingThreshold` tem um valor REAL.
+ * Faixa de frete grátis: só aparece quando o valor de frete grátis foi configurado no painel.
  * Mostra quanto falta no carrinho (lido do navegador, por isso só depois da hidratação).
  */
 function FreeShippingBar({ threshold }: { threshold: number }) {
@@ -57,8 +56,9 @@ function pad(n: number) {
 }
 
 /** Barra de campanha com contagem regressiva. Some quando `endsAt` passa ou é inválido. */
-export function CampaignBar() {
-  const campaign = siteConfig.campaign;
+export type Campaign = { title: string; subtitle?: string; href?: string; endsAt: string } | null;
+
+export function CampaignBar({ campaign }: { campaign: Campaign }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     if (!campaign) return;
@@ -109,10 +109,9 @@ export function CampaignBar() {
   );
 }
 
-/** Faixas acima do cabeçalho (rolam com a página; o cabeçalho continua fixo). */
-export function TopBars() {
-  const threshold = siteConfig.freeShippingThreshold;
-  const items = siteConfig.announcements.filter(Boolean);
+/** Faixas acima do cabeçalho (rolam com a página; o cabeçalho continua fixo). Conteúdo vem do painel (Aparência e textos). */
+export function TopBars({ threshold, announcements }: { threshold: number | null; announcements: string[] }) {
+  const items = announcements.filter(Boolean);
   return (
     <>
       {threshold !== null && threshold > 0 && <FreeShippingBar threshold={threshold} />}

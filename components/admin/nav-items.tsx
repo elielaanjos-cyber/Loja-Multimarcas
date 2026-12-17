@@ -1,4 +1,4 @@
-import { Boxes, LayoutGrid, Layers, Package, Tag, type LucideIcon } from "lucide-react";
+import { Boxes, FileText, Image as ImageIcon, LayoutGrid, Layers, Package, Palette, RectangleHorizontal, Tag, type LucideIcon } from "lucide-react";
 
 /** Itens do menu do painel (compartilhado pela barra lateral, pelo menu mobile e pelo título do cabeçalho). */
 export interface AdminNavItem {
@@ -15,6 +15,10 @@ export const adminNavItems: AdminNavItem[] = [
   { href: "/admin/marcas", label: "Marcas", icon: Tag },
   { href: "/admin/categorias", label: "Categorias", icon: Layers },
   { href: "/admin/estoque", label: "Estoque", icon: Boxes },
+  { href: "/admin/banners", label: "Banners", icon: RectangleHorizontal },
+  { href: "/admin/aparencia", label: "Aparência e textos", icon: Palette },
+  { href: "/admin/paginas", label: "Páginas", icon: FileText },
+  { href: "/admin/imagens", label: "Imagens", icon: ImageIcon },
 ];
 
 export const isNavActive = (item: AdminNavItem, pathname: string) =>

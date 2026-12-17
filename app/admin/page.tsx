@@ -26,6 +26,25 @@ export default async function AdminHomePage() {
         actions={<Link href="/admin/produtos/novo" className={buttonClasses("primary")}>Novo produto</Link>}
       />
 
+      <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-muted">O que você quer fazer?</h3>
+      <ul className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {[
+          ["/admin/produtos/novo", "Cadastrar um produto", "Nome, preço, estoque e fotos."],
+          ["/admin/produtos", "Editar ou excluir produtos", "Mudar preço, fotos, descrição, estoque."],
+          ["/admin/banners", "Trocar os banners da home", "Imagens grandes de destaque."],
+          ["/admin/aparencia", "Nome, logo, cores e contatos", "Faixas de aviso, frete grátis, rodapé."],
+          ["/admin/paginas", "Textos das páginas", "Sobre nós, trocas, políticas…"],
+          ["/admin/imagens", "Ver todas as imagens enviadas", "Galeria de fotos do site."],
+        ].map(([href, title, text]) => (
+          <li key={href}>
+            <Link href={href} className="block h-full rounded-lg border border-line bg-surface p-4 hover:border-brand hover:bg-accent-soft">
+              <span className="block font-bold">{title}</span>
+              <span className="text-sm text-ink-muted">{text}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
       <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-muted">Catálogo</h3>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Produtos ativos" value={stats.productsActive} hint="Visíveis na loja" />

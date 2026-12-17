@@ -9,6 +9,8 @@ import { stockStatus, stockStatusLabel } from "@/lib/admin/stock";
 import { one, type SearchParams } from "@/lib/admin/params";
 import { setProductActiveAction } from "@/lib/admin/actions";
 import { ActionButton } from "@/components/admin/ActionButton";
+import { ConfirmAction } from "@/components/admin/ConfirmAction";
+import { deleteProductAction, deleteVariantAction } from "@/lib/admin/content-actions";
 import { ProductForm } from "@/components/admin/ProductForm";
 import { VariantForm } from "@/components/admin/VariantForm";
 import { ActiveBadge, AdminUnavailable, Badge, Card, formatMoney, PageHeader } from "@/components/admin/ui";
@@ -45,6 +47,7 @@ export default async function EditProductPage({ params, searchParams }: { params
             <ActionButton action={setProductActiveAction} fields={{ id: product.id, active: product.isActive ? "0" : "1" }} variant={product.isActive ? "outline" : "primary"}>
               {product.isActive ? "Desativar produto" : "Ativar produto"}
             </ActionButton>
+            <ConfirmAction action={deleteProductAction} fields={{ id: product.id }} label="Excluir produto" question="Excluir o produto e todas as variantes? Não dá para desfazer (para só esconder, use Desativar)." />
           </>
         }
       />
@@ -72,7 +75,10 @@ export default async function EditProductPage({ params, searchParams }: { params
               {v.isDefault && <Badge tone="info">Padrão</Badge>}
               <ActiveBadge active={v.isActive} />
             </summary>
-            <div className="border-t border-line p-4"><VariantForm productId={product.id} variant={v} /></div>
+            <div className="space-y-3 border-t border-line p-4">
+              <VariantForm productId={product.id} variant={v} />
+              {product.variants.length > 1 && <ConfirmAction action={deleteVariantAction} fields={{ id: v.id }} label="Excluir variante" question="Excluir esta variante?" />}
+            </div>
           </details>
         ))}
         {product.variants.length === 0 && <p className="text-sm text-ink-muted">Nenhuma variante cadastrada.</p>}

@@ -28,6 +28,12 @@ import { productStockStatus, stockStatus } from "../lib/admin/stock";
 import * as pub from "../lib/catalog-queries";
 import { rateKey } from "../lib/auth/tokens";
 import { assertLocalTestDatabase } from "./helpers/safe-test-db";
+import * as content from "../lib/admin/content-service";
+import { parseBanner, validateHref } from "../lib/admin/content-schemas";
+import { sniffImageType } from "../lib/admin/media-format";
+import { saveMedia } from "../lib/admin/media";
+import { isEnvAdminEmail } from "../lib/auth/admin-emails";
+import { DEFAULT_SETTINGS, readSettings, SETTINGS_KEY, themeCss, whatsappLink } from "../lib/site/settings-schema";
 
 assertLocalTestDatabase("test:admin"); // encerra (exit 2) se o banco não for local de desenvolvimento
 
@@ -39,6 +45,7 @@ let n = 0;
 const owned = {
   userIds: new Set<string>(), emails: new Set<string>(), ips: new Set<string>(),
   productIds: new Set<string>(), brandIds: new Set<string>(), categoryIds: new Set<string>(), variantIds: new Set<string>(),
+  mediaIds: new Set<string>(),
 };
 const uniq = (p: string) => `${tag}-${p}-${n++}`;
 const PW = "uma-senha-bem-longa-9";
@@ -124,6 +131,7 @@ function ownedRateKeys(): string[] {
 const clean = async () => {
   const ids = (set: Set<string>) => ({ in: [...set] });
   await db.productVariant.deleteMany({ where: { id: ids(owned.variantIds) } });
+  await db.mediaFile.deleteMany({ where: { id: ids(owned.mediaIds) } });
   await db.product.deleteMany({ where: { OR: [{ id: ids(owned.productIds) }, { slug: { startsWith: tag } }] } }); // variantes: ON DELETE CASCADE
   await db.brand.deleteMany({ where: { OR: [{ id: ids(owned.brandIds) }, { slug: { startsWith: tag } }] } });
   await db.category.deleteMany({ where: { OR: [{ id: ids(owned.categoryIds) }, { slug: { startsWith: tag } }] } });
@@ -164,9 +172,9 @@ async function main() {
     assert.equal((await db.user.findUniqueOrThrow({ where: { id: c.id } })).role, "CUSTOMER");
   });
   await test("ESTÁTICO: toda Server Action exportada chama deny() (requireAdmin) como 1ª instrução", () => {
-    const src = readFileSync("lib/admin/actions.ts", "utf8");
+    const src = readFileSync("lib/admin/actions.ts", "utf8") + "\n" + readFileSync("lib/admin/content-actions.ts", "utf8");
     const bodies = src.split(/^export async function /m).slice(1);
-    assert.ok(bodies.length >= 12, `poucas actions encontradas (${bodies.length})`);
+    assert.ok(bodies.length >= 22, `poucas actions encontradas (${bodies.length})`);
     for (const body of bodies) {
       const name = body.slice(0, body.indexOf("("));
       const first = body.slice(body.indexOf("{") + 1).trimStart();
@@ -181,13 +189,22 @@ async function main() {
         if (["node_modules", ".next", "generated", ".git"].includes(e)) continue;
         const f = path.join(dir, e);
         if (statSync(f).isDirectory()) walk(f);
-        else if (/\.(ts|tsx)$/.test(e) && !f.startsWith("tests") && f !== path.join("lib", "admin", "actions.ts") && f !== path.join("lib", "admin", "service.ts")) {
-          if (/lib\/admin\/service["']/.test(readFileSync(f, "utf8"))) offenders.push(f);
+        else if (/\.(ts|tsx)$/.test(e) && !f.startsWith("tests")) {
+          const src = readFileSync(f, "utf8");
+          const allowed = (mod: string, owner: string) => f === path.join("lib", "admin", owner) || f === path.join("lib", "admin", mod);
+          if (/lib\/admin\/service["']/.test(src) && !allowed("service.ts", "actions.ts")) offenders.push(f);
+          if (/lib\/admin\/content-service["']/.test(src) && !allowed("content-service.ts", "content-actions.ts") && f !== path.join("app", "admin", "aparencia", "page.tsx") && f !== path.join("app", "admin", "paginas", "page.tsx")) offenders.push(f);
+          if (/lib\/admin\/media["']/.test(src) && ![path.join("lib", "admin", "content-service.ts"), path.join("app", "api", "admin", "upload", "route.ts"), path.join("app", "media", "[id]", "route.ts"), path.join("app", "admin", "imagens", "page.tsx")].includes(f)) offenders.push(f);
         }
       }
     };
     walk(".");
     assert.deepEqual(offenders, []);
+  });
+  await test("ESTÁTICO: o upload exige mesma origem e ADMIN antes de ler o arquivo", () => {
+    const src = readFileSync("app/api/admin/upload/route.ts", "utf8");
+    const body = src.slice(src.indexOf("export async function POST"));
+    assert.ok(body.indexOf("sameOrigin(") < body.indexOf("requireAdmin()") && body.indexOf("requireAdmin()") < body.indexOf("formData()"));
   });
   await test("ESTÁTICO: nenhuma operação de exclusão física no serviço administrativo", () => {
     const src = readFileSync("lib/admin/service.ts", "utf8");
@@ -509,6 +526,83 @@ async function main() {
       }
     });
   }
+
+
+  // =============== CONTEÚDO DO SITE (banners, configurações, imagens, exclusões) ===============
+  await test("banner: exige imagem ou título; link interno/https; estilo da lista; botão sem link rejeitado", () => {
+    const base = { placement: "HERO", eyebrow: "", title: "", subtitle: "", ctaLabel: "", ctaHref: "", imageUrl: "", mobileImageUrl: "", style: "azul", isActive: true, sortOrder: "" };
+    assert.ok(!parseBanner(base).ok, "vazio");
+    assert.ok(parseBanner({ ...base, title: "Oferta" }).ok);
+    assert.ok(parseBanner({ ...base, imageUrl: "/media/cabcdefghijklmnopqrstuvw" }).ok, "imagem enviada pelo painel");
+    assert.ok(!parseBanner({ ...base, title: "x", style: "neon" }).ok);
+    assert.ok(!parseBanner({ ...base, title: "x", ctaLabel: "Ver" }).ok, "botão sem link");
+    assert.ok(!parseBanner({ ...base, title: "x", imageUrl: "javascript:alert(1)" }).ok);
+    for (const v of ["/products?sale=1", "https://exemplo.com"]) assert.equal(validateHref(v), null, v);
+    for (const v of ["javascript:alert(1)", "//evil.com", "texto"]) assert.notEqual(validateHref(v), null, v);
+  });
+  await test("configurações: campo inválido volta ao padrão sem derrubar os outros; cores só emitem o que mudou", () => {
+    const s = readSettings({ name: "Loja X", colors: { brand: "vermelho" }, announcements: ["a"] });
+    assert.equal(s.name, "Loja X"); assert.deepEqual(s.announcements, ["a"]); assert.deepEqual(s.colors, DEFAULT_SETTINGS.colors);
+    assert.deepEqual(readSettings(null), DEFAULT_SETTINGS);
+    assert.equal(themeCss(DEFAULT_SETTINGS.colors), "");
+    assert.match(themeCss({ ...DEFAULT_SETTINGS.colors, brand: "#7c3aed" }), /--brand:#7c3aed/);
+    assert.equal(whatsappLink("(11) 98888-7777"), "https://wa.me/5511988887777"); assert.equal(whatsappLink("123"), null);
+  });
+  await test("imagens: formato pelos bytes (SVG/HTML recusados); ADMIN_EMAILS sem diferença de maiúsculas", () => {
+    assert.equal(sniffImageType(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0])), "image/jpeg");
+    assert.equal(sniffImageType(new TextEncoder().encode("<svg onload=alert(1)></svg>")), null);
+    assert.equal(sniffImageType(new TextEncoder().encode("<html><script>x</script>")), null);
+    assert.ok(isEnvAdminEmail(" Dono@Loja.com ", "a@b.com, dono@loja.com")); assert.ok(!isEnvAdminEmail("x@y.com", "dono@loja.com")); assert.ok(!isEnvAdminEmail("x@y.com", undefined));
+  });
+  await test("upload: recusa arquivo que não é imagem; mesmo arquivo reaproveita o registro; imagem em uso não é apagada", async () => {
+    assert.equal((await saveMedia({ name: "x.png", bytes: new TextEncoder().encode("<svg></svg> não é imagem") })).ok, false);
+    const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new TextEncoder().encode(tag)]);
+    const a = await saveMedia({ name: "a.png", bytes: png }); const b = await saveMedia({ name: "b.png", bytes: png });
+    assert.ok(a.ok && b.ok && a.id === b.id);
+    if (!a.ok) return;
+    owned.mediaIds.add(a.id);
+    const brand = await mkBrand(); const cat = await mkCategory();
+    const prod = await mkProduct(brand, cat, { images: a.url });
+    const del = await content.deleteMedia(a.id);
+    assert.ok(!del.ok && /em uso/.test(del.message));
+    assert.ok((await content.deleteProduct(prod.id)).ok, "produto excluído");
+    owned.productIds.delete(prod.id);
+    assert.equal(await db.productVariant.count({ where: { productId: prod.id } }), 0, "variantes vão junto");
+    assert.ok((await content.deleteMedia(a.id)).ok, "sem uso, apaga");
+    assert.ok((await content.deleteBrand(brand)).ok && (await content.deleteCategory(cat)).ok, "marca/categoria sem produtos podem ser excluídas");
+    owned.brandIds.delete(brand); owned.categoryIds.delete(cat);
+  });
+  await test("exclusões: marca/categoria com produtos são recusadas; não se exclui a única variante", async () => {
+    const brand = await mkBrand(); const cat = await mkCategory();
+    const prod = await mkProduct(brand, cat);
+    assert.ok(!(await content.deleteBrand(brand)).ok); assert.ok(!(await content.deleteCategory(cat)).ok);
+    const only = await db.productVariant.findFirstOrThrow({ where: { productId: prod.id } });
+    assert.ok(!(await content.deleteVariant(only.id)).ok);
+    const extra = ok(await mkVariant(prod.id, { size: "2 kg" }));
+    assert.ok((await content.deleteVariant(only.id)).ok, "exclui a padrão quando há outra");
+    assert.equal((await db.productVariant.findUniqueOrThrow({ where: { id: extra.id } })).isDefault, true, "a outra vira padrão");
+  });
+  await test("banners e configurações: criar, ordenar, salvar seção sem perder as outras (estado restaurado ao fim)", async () => {
+    const before = await db.siteSetting.findUnique({ where: { key: SETTINGS_KEY } });
+    const base = { placement: "PROMO" as const, eyebrow: null, title: `${tag} banner`, subtitle: null, ctaLabel: null, ctaHref: null, imageUrl: null, mobileImageUrl: null, style: "azul" as const, isActive: true, sortOrder: null };
+    const ids: string[] = [];
+    try {
+      for (const n of [1, 2]) { const r = await content.createBanner({ ...base, title: `${tag} ${n}` }); assert.ok(r.ok && r.id); ids.push(r.ok ? r.id! : ""); }
+      assert.ok((await content.moveBanner(ids[1], "up")).ok);
+      const order = (await db.banner.findMany({ where: { placement: "PROMO" }, orderBy: { sortOrder: "asc" }, select: { id: true } })).map((b) => b.id);
+      assert.ok(order.indexOf(ids[1]) < order.indexOf(ids[0]), "subiu");
+      assert.ok((await content.saveSettings({ name: `${tag} loja` })).ok);
+      assert.ok((await content.saveSettings({ announcements: ["aviso"] })).ok);
+      const now = await content.loadSettings();
+      assert.equal(now.name, `${tag} loja`); assert.deepEqual(now.announcements, ["aviso"]);
+      const bad = await content.saveSettings({ name: "" });
+      assert.ok(!bad.ok && bad.fieldErrors?.name);
+    } finally {
+      await db.banner.deleteMany({ where: { id: { in: ids } } });
+      if (before) await db.siteSetting.update({ where: { key: SETTINGS_KEY }, data: { value: before.value as object } });
+      else await db.siteSetting.deleteMany({ where: { key: SETTINGS_KEY } });
+    }
+  });
 
   console.log(`\n${pass} passaram, ${fail} falharam`);
 }

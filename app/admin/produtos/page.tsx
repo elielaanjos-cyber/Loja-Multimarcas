@@ -81,6 +81,8 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
     <>
       <PageHeader title="Produtos" description={`${data.total} produto(s)${filtered ? " com os filtros aplicados" : ""}.`} actions={<Link href="/admin/produtos/novo" className={buttonClasses("primary")}>Novo produto</Link>} />
 
+      {one(sp.excluido) === "1" && <p role="status" className="mb-4 rounded-md border border-line bg-surface px-3 py-2 text-sm font-medium">Produto excluído.</p>}
+
       <form method="get" className="mb-4 grid gap-3 rounded-lg border border-line bg-surface p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]">
         <div><label htmlFor="q" className="sr-only">Buscar por nome</label><input id="q" name="q" defaultValue={q} placeholder="Buscar por nome ou slug" maxLength={100} className={sel} /></div>
         <div><label htmlFor="marca" className="sr-only">Marca</label>

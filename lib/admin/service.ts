@@ -4,7 +4,7 @@ import path from "node:path";
 import { Prisma } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
 import type { FieldErrors } from "@/lib/auth/schemas";
-import { isLocalImage } from "@/lib/admin/images";
+import { isLocalImage, isMediaImage } from "@/lib/admin/images";
 import type { BrandInput, CategoryInput, ProductInput, VariantInput } from "@/lib/admin/schemas";
 
 /**
@@ -59,7 +59,7 @@ export function missingLocalImages(images: (string | null)[]): string[] {
   const publicDir = path.resolve(process.cwd(), "public");
   if (!existsSync(publicDir)) return [];
   return images
-    .filter((ref): ref is string => !!ref && isLocalImage(ref))
+    .filter((ref): ref is string => !!ref && isLocalImage(ref) && !isMediaImage(ref))
     .filter((ref) => {
       const file = path.resolve(publicDir, `.${ref}`);
       return !file.startsWith(publicDir + path.sep) || !existsSync(file);
