@@ -70,12 +70,12 @@ export function SearchBox({
 
   return (
     <div
-      className={`relative ${className}`}
+      className={`relative text-ink ${className}`}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
       }}
     >
-      <form action="/products" method="get" role="search" className="flex">
+      <form action="/products" method="get" role="search" className="flex rounded-full bg-surface shadow-sm focus-within:ring-2 focus-within:ring-white/70">
         <label htmlFor={id} className="sr-only">
           Buscar produtos
         </label>
@@ -97,16 +97,16 @@ export function SearchBox({
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-          placeholder="Buscar produto, marca ou categoria"
-          className="min-w-0 flex-1 rounded-l-md border-2 border-r-0 border-brand bg-surface px-4 py-2.5 text-sm placeholder:text-ink-muted"
+          placeholder="Encontre o suplemento ideal"
+          className="min-w-0 flex-1 rounded-l-full bg-transparent py-2.5 pl-5 pr-2 text-sm placeholder:text-ink-muted focus:outline-none"
         />
-        <button type="submit" className="rounded-r-md bg-brand px-5 text-brand-foreground hover:bg-zinc-800" aria-label="Buscar">
+        <button type="submit" className="rounded-r-full px-4 text-ink hover:text-brand" aria-label="Buscar">
           <Search className="h-5 w-5" aria-hidden="true" />
         </button>
       </form>
 
       {showPanel && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-md border border-line bg-surface shadow-xl">
+        <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-lg border border-line bg-surface shadow-xl">
           {typing ? (
             <ul id={listId} role="listbox" aria-label="Sugestões de busca">
               {results.length === 0 && <li className="px-4 py-3 text-sm text-ink-muted">Nenhum produto encontrado para “{q.trim()}”.</li>}

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Heart, ShoppingCart } from "lucide-react";
+import { Heart, MessageCircle, ShoppingCart } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useCartDrawer } from "@/hooks/useCartDrawer";
@@ -10,7 +10,7 @@ function Badge({ value }: { value: number }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute -right-2 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-white"
+      className="absolute -right-2 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-sale px-1 text-[11px] font-bold text-white"
     >
       {value > 99 ? "99+" : value}
     </span>
@@ -18,7 +18,7 @@ function Badge({ value }: { value: number }) {
 }
 
 const item =
-  "relative flex flex-col items-center gap-0.5 rounded-md px-2 py-1.5 text-[11px] font-medium text-ink hover:bg-surface-muted sm:px-3";
+  "relative flex items-center gap-2 rounded-md px-2 py-1.5 text-xs font-bold text-brand-foreground hover:bg-white/10 sm:px-3";
 
 export function HeaderActions({ account }: { account: React.ReactNode }) {
   const { count: cartCount } = useCart();
@@ -33,6 +33,14 @@ export function HeaderActions({ account }: { account: React.ReactNode }) {
           <Badge value={favCount} />
         </span>
         <span className="hidden lg:inline">Favoritos</span>
+      </Link>
+      <Link href="/info/central-de-atendimento" className={`${item} hidden xl:flex`}>
+        <MessageCircle className="h-6 w-6" aria-hidden="true" />
+        <span className="leading-tight">
+          Fale
+          <br />
+          conosco
+        </span>
       </Link>
       <Link
         href="/cart"

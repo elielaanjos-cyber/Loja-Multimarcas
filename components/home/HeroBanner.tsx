@@ -30,25 +30,25 @@ export function HeroBanner({ banners }: { banners: Banner[] }) {
       onMouseLeave={() => setHovering(false)}
       onFocus={() => setHovering(true)}
       onBlur={() => setHovering(false)}
-      className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${banner.gradient} text-white`}
+      className={`relative overflow-hidden bg-gradient-to-r ${banner.gradient} text-white`}
     >
-      <div className="flex min-h-56 flex-col justify-center gap-3 px-6 py-8 sm:min-h-72 sm:px-14" aria-live={userPaused || hovering ? "polite" : "off"}>
-        <p className="text-xs font-bold uppercase tracking-widest text-red-300">{banner.eyebrow}</p>
-        <h2 className="max-w-xl text-3xl font-black leading-tight sm:text-5xl">{banner.title}</h2>
-        <p className="max-w-lg text-sm text-zinc-200 sm:text-base">{banner.subtitle}</p>
+      <div className="mx-auto flex min-h-60 max-w-7xl flex-col justify-center gap-3 px-6 py-8 sm:min-h-[22rem] sm:px-16" aria-live={userPaused || hovering ? "polite" : "off"}>
+        <p className="text-xs font-bold uppercase tracking-widest text-white/80">{banner.eyebrow}</p>
+        <h2 className="max-w-2xl text-3xl font-black uppercase italic leading-none tracking-tight drop-shadow sm:text-6xl">{banner.title}</h2>
+        <p className="max-w-lg text-sm font-semibold uppercase tracking-wide text-white/90 sm:text-base">{banner.subtitle}</p>
         <div>
-          <ButtonLink href={banner.cta.href} variant="outline" className="mt-2 border-white bg-white uppercase tracking-wide text-zinc-900 hover:bg-zinc-100">
+          <ButtonLink href={banner.cta.href} variant="buy" className="mt-2 rounded-lg px-6 py-3 font-extrabold uppercase tracking-wide shadow-md">
             {banner.cta.label}
           </ButtonLink>
         </div>
       </div>
       {total > 1 && (
         <>
-          <button type="button" onClick={() => go(index - 1)} className="absolute left-2 top-1/2 hidden -translate-y-1/2 rounded-full sm:block bg-black/30 p-2 hover:bg-black/50">
+          <button type="button" onClick={() => go(index - 1)} className="absolute left-3 top-1/2 hidden -translate-y-1/2 rounded-full bg-white p-2 text-ink shadow-md hover:bg-zinc-100 sm:block">
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             <span className="sr-only">Campanha anterior</span>
           </button>
-          <button type="button" onClick={() => go(index + 1)} className="absolute right-2 top-1/2 hidden -translate-y-1/2 rounded-full sm:block bg-black/30 p-2 hover:bg-black/50">
+          <button type="button" onClick={() => go(index + 1)} className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-full bg-white p-2 text-ink shadow-md hover:bg-zinc-100 sm:block">
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
             <span className="sr-only">Próxima campanha</span>
           </button>

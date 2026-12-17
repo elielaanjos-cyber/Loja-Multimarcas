@@ -17,7 +17,7 @@ export function FormMessage({ state }: { state: FormState }) {
   return state.ok ? (
     <p role="status" className="rounded-md border border-line bg-surface-muted px-3 py-2 text-sm font-medium">{state.message}</p>
   ) : (
-    <p role="alert" className="rounded-md border border-sale bg-accent-soft px-3 py-2 text-sm font-medium text-sale">{state.message}</p>
+    <p role="alert" className="rounded-md border border-sale bg-red-50 px-3 py-2 text-sm font-medium text-sale">{state.message}</p>
   );
 }
 

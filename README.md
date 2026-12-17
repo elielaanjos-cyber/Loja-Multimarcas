@@ -130,11 +130,8 @@ configure `serverActions.allowedOrigins` no `next.config.ts`.
 
 ## Painel administrativo (Etapa 6)
 
-> **Estado de validação (Etapa 6): implementada, parcialmente validada, NÃO concluída.**
-> O ambiente onde o código foi escrito não tinha `node_modules`, PostgreSQL nem internet. O que foi **executado de verdade** até agora:
-> (a) análise sintática de todos os `.ts`/`.tsx` com o compilador do TypeScript (0 erros); (b) `tsc --strict` na camada pura (`lib/admin/schemas|stock|images|params|constants` e `lib/auth/schemas`) contra os tipos do Zod v4;
-> (c) os testes de validação (dinheiro, variante, produto, imagens, nutrição, marca/categoria, estoque) e os 4 testes **estáticos** de segurança (toda Server Action começa com `requireAdmin()`; só `actions.ts` importa o serviço; nenhum `delete`; páginas e layout exigem ADMIN), com verificação por mutação;
-> (d) a trava de banco local das suítes. **Nunca foram executados:** `prisma generate`, `tsc`/`lint`/`build` do projeto inteiro, qualquer teste que use PostgreSQL, o navegador. Rode a sequência de validação abaixo antes de confiar no painel.
+> **Estado de validação (Etapa 6): concluída.** Todas as suítes e o fluxo no navegador passaram num PostgreSQL 16 local (detalhes em `ROADMAP.md`).
+> Para os testes de navegador e o cadastro com `npm start`, defina `AUTH_SECRET` (sem ele o cadastro falha em produção, de propósito).
 
 **Acesso:** `/admin` (somente usuários `ADMIN`). Sem sessão → `/login?next=/admin`; `CUSTOMER` → redirecionado para `/`.
 Telas: `/admin` (visão geral), `/admin/produtos`, `/admin/produtos/novo`, `/admin/produtos/[id]` (edição + variantes), `/admin/marcas`, `/admin/categorias`, `/admin/estoque`.
@@ -193,7 +190,11 @@ Estoque (alterar) → abrir o produto na loja pública (`Ver na loja`) → desat
 A interface segue a **organização e usabilidade** de uma loja de suplementos moderna (cabeçalho compacto com busca central, barra escura de
 navegação com mega menu, carrossel, vitrines, filtros laterais, mini-carrinho), com identidade própria. Não há logotipo, textos, fotos nem
 elementos protegidos de terceiros.
-- **Tokens** (`app/globals.css`): `--brand` (preto), `--accent`/`--sale` (vermelho de destaque e promoções), superfícies e linhas. Fonte Inter hospedada localmente (`@fontsource-variable/inter`, sem Google Fonts).
+- **Tokens** (`app/globals.css`): `--brand` (azul do cabeçalho), `--brand-strong` (faixas do topo), `--buy` (botões de compra, verde), `--price` (preço, verde),
+  `--sale` (etiquetas de desconto e "Ofertas"), superfícies e linhas. Fonte Arial (do sistema); fundo das páginas em `--page` (cinza claro, cartões brancos).
+- **Faixas do topo** (`components/layout/TopBars.tsx`, configuradas em `data/site.ts`): frete grátis com "falta R$ X" (só com `freeShippingThreshold` real),
+  avisos rolantes (`announcements`) e barra de campanha com contagem regressiva (`campaign`, `null` = oculta; some sozinha ao passar de `endsAt`).
+  As faixas ficam FORA do `<Suspense>` do cabeçalho: dentro dele, o PPR quebrava a retomada do trecho dinâmico da conta ("Expected the resume to render…").
 - **Nome e conteúdo comercial** (`data/site.ts`): `name` ("MINHA LOJA"), `benefits`, `contact`, `paymentMethods`, `freeShippingThreshold`, redes sociais e dados legais.
 - **Alegações comerciais só aparecem quando configuradas com dados REAIS.** Padrão: nenhuma política é exibida (sem frete grátis, desconto no PIX, parcelamento,
   cashback, selos ou notas). `freeShippingThreshold: null` ⇒ sem barra de frete grátis no mini-carrinho; `contact`/`paymentMethods` vazios ⇒ não aparecem no rodapé;

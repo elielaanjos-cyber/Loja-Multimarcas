@@ -65,10 +65,10 @@ export function CartDrawer({ freeShippingThreshold }: { freeShippingThreshold: n
                 Adicione <strong>{formatBRL(remaining)}</strong> para ter <strong>frete grátis</strong>
               </p>
             ) : (
-              <p className="font-semibold text-accent">Você ganhou frete grátis!</p>
+              <p className="font-semibold text-price">Você ganhou frete grátis!</p>
             )}
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso para frete grátis">
-              <div className="h-full bg-accent transition-all" style={{ width: `${progress}%` }} />
+              <div className="h-full bg-buy transition-all" style={{ width: `${progress}%` }} />
             </div>
           </div>
         )}

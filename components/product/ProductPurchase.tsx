@@ -53,13 +53,13 @@ export function ProductPurchase({ product }: { product: Product }) {
           </div>
         </div>
         <div className="flex flex-1 items-center gap-2">
-          <AddToCartButton product={product} flavor={flavor || undefined} size={size || undefined} quantity={quantity} className="min-w-48 flex-1 py-3" />
+          <AddToCartButton product={product} flavor={flavor || undefined} size={size || undefined} quantity={quantity} className="min-w-48 flex-1 rounded-lg py-3.5 text-base font-extrabold uppercase tracking-wide" />
           <FavoriteButton productId={product.id} productName={product.name} className="border border-line" />
         </div>
       </div>
 
       {product.stock !== null && (
-        <p className={`text-sm font-medium ${unavailable ? "text-sale" : "text-accent"}`}>
+        <p className={`text-sm font-medium ${unavailable ? "text-sale" : "text-price"}`}>
           {unavailable ? "Produto indisponível no momento" : `Em estoque (${product.stock} un.)`}
         </p>
       )}
@@ -67,7 +67,7 @@ export function ProductPurchase({ product }: { product: Product }) {
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-surface p-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] lg:hidden">
         <div className="min-w-0">
           {pricing.hasSale && <p className="text-xs text-ink-muted line-through">{formatBRL(pricing.original)}</p>}
-          <p className="text-lg font-extrabold leading-tight">{formatBRL(pricing.current)}</p>
+          <p className="text-lg font-extrabold leading-tight text-price">{formatBRL(pricing.current)}</p>
         </div>
         <AddToCartButton product={product} flavor={flavor || undefined} size={size || undefined} quantity={quantity} className="flex-1 py-3 uppercase tracking-wide" />
       </div>

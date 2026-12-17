@@ -85,7 +85,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         </ol>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className="grid gap-8 rounded-xl bg-surface p-4 shadow-sm sm:p-6 lg:grid-cols-2">
         <ProductGallery name={product.name} images={product.images} icon={product.category.icon} />
         <div>
           <p className="text-sm font-medium uppercase tracking-wide text-ink-muted">
@@ -104,7 +104,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         <ul className="flex flex-wrap gap-2">
           {[["descricao", "Descrição"], ["nutricao", "Informações nutricionais"], ["ingredientes", "Ingredientes"], ["uso", "Modo de uso"]].map(([id, label]) => (
             <li key={id}>
-              <a href={`#${id}`} className="block rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:border-brand">
+              <a href={`#${id}`} className="block rounded-full border border-line bg-surface px-4 py-1.5 text-sm font-semibold hover:border-brand">
                 {label}
               </a>
             </li>
@@ -112,7 +112,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
         </ul>
       </nav>
 
-      <div className="mt-4">
+      <div className="mt-4 rounded-xl bg-surface px-4 shadow-sm sm:px-6">
         <InfoSection id="descricao" title="Descrição"><p className="max-w-3xl text-ink-muted">{product.description}</p></InfoSection>
         <InfoSection id="nutricao" title="Informações nutricionais">
           {product.nutrition ? <NutritionTable info={product.nutrition} /> : missing("Informação nutricional ainda não cadastrada para este produto.")}
@@ -126,7 +126,7 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
       </div>
 
       {related.length > 0 && (
-        <section aria-labelledby="relacionados" className="mt-6 border-t border-line pt-8">
+        <section aria-labelledby="relacionados" className="mt-8">
           <h2 id="relacionados" className="mb-5 text-xl font-extrabold">Produtos relacionados</h2>
           <ProductGrid products={related} />
         </section>

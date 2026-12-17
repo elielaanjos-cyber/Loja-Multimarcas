@@ -21,13 +21,13 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
   const installments = product.installments;
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface transition-shadow hover:shadow-lg">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-sm transition-shadow hover:shadow-lg">
       <div className="absolute left-2 top-2 z-10 flex flex-col items-start gap-1">
         {pricing.hasSale && (
-          <span className="rounded bg-sale px-2 py-0.5 text-xs font-bold text-white">-{pricing.discountPercent}%</span>
+          <span className="rounded-full bg-sale px-2.5 py-0.5 text-xs font-extrabold text-white">-{pricing.discountPercent}%</span>
         )}
         {product.bestSeller && (
-          <span className="rounded bg-brand px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand-foreground">Mais vendido</span>
+          <span className="rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-brand-foreground">Mais vendido</span>
         )}
       </div>
       <FavoriteButton productId={product.id} productName={product.name} className="absolute right-2 top-2 z-10" />
@@ -37,7 +37,7 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{product.brand.name}</p>
         <h3 className="min-h-10 text-sm font-semibold leading-5">
-          <Link href={href} className="line-clamp-2 hover:text-accent hover:underline">
+          <Link href={href} className="line-clamp-2 hover:text-brand">
             {product.name}
             {product.weight && <span className="font-normal text-ink-muted"> · {product.weight.replace(/ /g, "\u00A0")}</span>}
           </Link>
@@ -55,13 +55,13 @@ export function ProductCard({ product, index = 0 }: { product: Product; index?: 
         </div>
         <div className="mt-2 flex">
           {unavailable ? (
-            <span className="w-full rounded-md bg-surface-muted py-2.5 text-center text-sm font-semibold text-ink-muted">Indisponível</span>
+            <span className="w-full rounded-lg bg-surface-muted py-2.5 text-center text-sm font-semibold text-ink-muted">Indisponível</span>
           ) : hasOptions ? (
-            <ButtonLink href={href} className="w-full uppercase tracking-wide">
+            <ButtonLink href={href} variant="buy" className="w-full rounded-lg font-extrabold uppercase tracking-wide">
               Escolher opções
             </ButtonLink>
           ) : (
-            <AddToCartButton product={product} flavor={product.flavors[0]} size={product.sizes[0]?.label} className="w-full uppercase tracking-wide" />
+            <AddToCartButton product={product} flavor={product.flavors[0]} size={product.sizes[0]?.label} label="Comprar" className="w-full rounded-lg font-extrabold uppercase tracking-wide" />
           )}
         </div>
       </div>
