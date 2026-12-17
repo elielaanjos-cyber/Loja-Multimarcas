@@ -1,5 +1,5 @@
 """E2E de autenticação (navegador real, build de produção, SMTP local). Rodar via tests/run-auth-e2e.sh"""
-import glob, hashlib, os, re, subprocess, sys, time
+import base64, glob, hashlib, hmac as hmaclib, os, re, struct, subprocess, sys, time
 from playwright.sync_api import sync_playwright, expect
 from safe_db import assert_local_db, clean_rate_limits
 
@@ -29,6 +29,19 @@ def last_mail():
     if not files: return None
     raw = open(files[-1], encoding="utf-8", errors="replace").read()
     return re.sub(r"=([0-9A-F]{2})", lambda m: chr(int(m.group(1), 16)), re.sub(r"=\r?\n", "", raw))
+def mail_count(): return len(glob.glob("/tmp/mail-sink/*.eml"))
+def wait_mail(n, timeout=10):
+    """Espera o n-esimo e-mail chegar ao SMTP local (o envio acontece depois da resposta)."""
+    for _ in range(timeout * 4):
+        if mail_count() >= n: return last_mail() or ""
+        time.sleep(0.25)
+    return ""
+def totp(secret_b32, offset=0):
+    """Codigo TOTP (RFC 6238, SHA1, 6 digitos, 30 s), igual ao do app autenticador."""
+    key = base64.b32decode(secret_b32.replace(" ", "").upper() + "=" * (-len(secret_b32.replace(" ", "")) % 8))
+    mac = hmaclib.new(key, struct.pack(">Q", int(time.time() // 30) + offset), hashlib.sha1).digest()
+    o = mac[-1] & 0x0F
+    return str((struct.unpack(">I", mac[o:o + 4])[0] & 0x7FFFFFFF) % 1_000_000).zfill(6)
 def header_label(page, expect_text=None, timeout=6000):
     """Rotulo do item de conta. O trecho dinamico (sessao) chega por streaming: espera ate estabilizar no valor esperado."""
     loc = page.locator("header a[aria-label^='Minha conta'], header a[aria-label^='Entrar']").first
@@ -62,10 +75,25 @@ with sync_playwright() as p:
     expect(page.get_by_text("Esta senha é muito comum. Escolha outra.")).to_be_visible()
     check("senha comum e recusada", True)
 
-    # --- cadastro ok ---
+    # --- cadastro ok: NAO entra sozinho; pede para confirmar o e-mail ---
     fill(page, "Senha", PW); fill(page, "Confirmar senha", PW); page.get_by_role("button", name="Criar conta").click()
+    expect(page.get_by_text("Pronto! Enviamos um e-mail")).to_be_visible(); msg_new = page.get_by_role("status").inner_text()
+    check("cadastro cria a conta sem entrar (sem cookie de sessao)", not any("session" in c["name"] and c["value"] for c in ctx.cookies()))
+    check("cadastro NAO vira ADMIN nem confirma o e-mail sozinho", psql(f"select role||'|'||coalesce(\"emailVerifiedAt\"::text,'null') from users where email='{EMAIL}'") == "CUSTOMER|null")
+    mail = wait_mail(1); m = re.search(r"https?://[^\s]+/verificar-email\?token=[\w%.\-]+", mail)
+    check("e-mail de confirmacao chega com o link", bool(m) and f"To: {EMAIL}" in mail, mail[:300])
+    # Cadastro com o MESMO e-mail: mesma resposta na tela; o dono recebe so um aviso (nada e criado)
+    page.goto(BASE + "/cadastro"); fill(page, "Nome completo", "Outra Pessoa"); fill(page, "E-mail", EMAIL); fill(page, "Senha", PW2); fill(page, "Confirmar senha", PW2)
+    page.get_by_role("button", name="Criar conta").click(); expect(page.get_by_text("Pronto! Enviamos um e-mail")).to_be_visible()
+    check("cadastro de e-mail existente: MESMA mensagem (nao revela quem e cliente)", page.get_by_role("status").inner_text() == msg_new)
+    dup = wait_mail(2)
+    check("dono do e-mail recebe aviso 'voce ja tem uma conta'", "tentou criar uma conta" in dup and f"To: {EMAIL}" in dup, dup[:300])
+    link = m.group(0).replace("http://localhost:3000", BASE) if m else BASE + "/verificar-email"
+    page.goto(link); page.get_by_role("button", name="Confirmar meu e-mail").click(); page.wait_for_url("**/login?verificado=1")
+    check("link confirma o e-mail e leva ao login", psql(f"select \"emailVerifiedAt\" is not null from users where email='{EMAIL}'") == "t")
+    fill(page, "E-mail", EMAIL); fill(page, "Senha", PW); page.get_by_role("button", name="Entrar").click()
     page.wait_for_url("**/account"); expect(page.get_by_role("heading", name="Minha conta")).to_be_visible()
-    check("cadastro cria conta e abre /account", page.get_by_text(EMAIL).count() >= 1)
+    check("depois de confirmar, entra e abre /account", page.get_by_text(EMAIL).count() >= 1)
     check("cabecalho mostra 'Olá, Maria'", header_label(page) == "Minha conta (Maria da Silva)", str(header_label(page)))
     check("senha gravada como Argon2id (nunca em claro)", psql(f"select left(\"passwordHash\",9) from users where email='{EMAIL}'") == "$argon2id" and PW not in psql(f"select \"passwordHash\" from users where email='{EMAIL}'"))
 
@@ -143,16 +171,17 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Sair", exact=True).click(); page.wait_for_url(BASE + "/")
 
     # --- recuperacao de senha por e-mail (SMTP real) ---
+    n_before = mail_count()
     page.goto(BASE + "/esqueci-senha"); fill(page, "E-mail da conta", f"ninguem-{RUN}@example.test"); page.get_by_role("button", name="Enviar link").click()
     expect(page.get_by_text("Se existir uma conta com este e-mail")).to_be_visible(); generic_ghost = page.get_by_role("status").inner_text()
-    time.sleep(1); n_after_ghost = len(glob.glob("/tmp/mail-sink/*.eml"))
+    time.sleep(1); n_after_ghost = mail_count() - n_before
     page.goto(BASE + "/esqueci-senha"); fill(page, "E-mail da conta", EMAIL); page.get_by_role("button", name="Enviar link").click()
     expect(page.get_by_text("Se existir uma conta com este e-mail")).to_be_visible(); generic_known = page.get_by_role("status").inner_text()
     check("recuperacao: resposta IGUAL para e-mail existente e inexistente", generic_ghost == generic_known)
     for _ in range(20):
-        if len(glob.glob("/tmp/mail-sink/*.eml")) > n_after_ghost: break
+        if mail_count() > n_before + n_after_ghost: break
         time.sleep(0.5)
-    check("recuperacao: e-mail so foi enviado para a conta existente", n_after_ghost == 0 and len(glob.glob("/tmp/mail-sink/*.eml")) == 1, f"{n_after_ghost} / {len(glob.glob('/tmp/mail-sink/*.eml'))}")
+    check("recuperacao: e-mail so foi enviado para a conta existente", n_after_ghost == 0 and mail_count() == n_before + 1, f"{n_after_ghost} / {mail_count() - n_before}")
     mail = last_mail() or ""; m = re.search(r"https?://[^\s]+/redefinir-senha\?token=[\w%.\-]+", mail)
     check("e-mail traz o link de redefinicao, destinatario e remetente corretos", bool(m) and f"To: {EMAIL}" in mail and "nao-responda@example.test" in mail, mail[:300])
     link = m.group(0).replace("http://localhost:3000", BASE) if m else BASE + "/redefinir-senha"
@@ -195,6 +224,43 @@ with sync_playwright() as p:
         fill(p4, "E-mail", EMAIL); fill(p4, "Senha", f"errada-numero-{i}-xx"); p4.get_by_role("button", name="Entrar").click(); p4.wait_for_timeout(250)
     fill(p4, "E-mail", EMAIL); fill(p4, "Senha", PW3); p4.get_by_role("button", name="Entrar").click()
     expect(p4.get_by_text("Muitas tentativas")).to_be_visible(); check("apos 5 falhas o login e bloqueado (mesmo com a senha certa)", "/login" in p4.url); ctx4.close()
+    # O navegador onde o dono ja entrou (cookie de dispositivo) continua entrando: errar a senha dele de proposito nao o tranca para fora
+    page.goto(BASE + "/account/dados"); page.get_by_role("button", name="Sair", exact=True).click(); page.wait_for_url(BASE + "/")
+    page.goto(BASE + "/login"); fill(page, "E-mail", EMAIL); fill(page, "Senha", PW3); page.get_by_role("button", name="Entrar").click(); page.wait_for_url("**/account")
+    check("navegador conhecido do dono entra mesmo com o e-mail travado por erros de terceiros", True)
+
+    # --- cabecalhos de seguranca ---
+    r = page.request.get(BASE + "/"); h = r.headers
+    check("CSP presente (sem script de terceiros, sem frames, sem envio de formulario para fora)", "default-src 'self'" in h.get("content-security-policy", "") and "frame-ancestors 'none'" in h.get("content-security-policy", "") and "form-action 'self'" in h.get("content-security-policy", ""), h.get("content-security-policy", ""))
+    check("HSTS presente em producao", "max-age=" in h.get("strict-transport-security", ""), str(h.get("strict-transport-security")))
+    check("sem X-Powered-By", "x-powered-by" not in h, str(h.get("x-powered-by")))
+
+    # --- ADMIN: painel exige e-mail confirmado + verificacao em duas etapas ---
+    psql(f"update users set role='ADMIN' where email='{EMAIL}'")
+    page.goto(BASE + "/admin"); page.wait_for_url("**/account/seguranca?admin=1")
+    check("ADMIN sem verificacao em duas etapas e mandado para Seguranca (painel nao abre)", "/account/seguranca" in page.url, page.url)
+    page.get_by_role("button", name="Ativar verificação em duas etapas").click(); page.wait_for_url("**/account/seguranca?configurar=1")
+    secret = page.locator("code").first.inner_text().replace(" ", "")
+    check("QR code e chave manual aparecem", page.get_by_alt_text("QR code para o app autenticador").count() == 1 and len(secret) >= 16)
+    fill(page, "Código de 6 dígitos que aparece no app", totp(secret)); fill(page, "Sua senha", PW3); page.get_by_role("button", name="Ativar verificação").click()
+    expect(page.get_by_text("Guarde estes códigos de recuperação agora")).to_be_visible()
+    codes = page.locator("ul.font-mono li").all_inner_texts()
+    check("ativacao mostra 10 codigos de recuperacao", len(codes) == 10, str(codes))
+    check("segredo guardado cifrado (nao em claro)", secret not in psql(f"select coalesce(\"totpSecretEnc\",'') from users where email='{EMAIL}'"))
+    page.goto(BASE + "/admin"); expect(page.get_by_text("Atividade recente no painel")).to_be_visible()
+    check("com e-mail confirmado + duas etapas, o painel abre", "/admin" in page.url and "seguranca" not in page.url, page.url)
+    check("registro de acoes do painel registra a ativacao", page.get_by_text("Ativou a verificação em duas etapas").count() >= 1)
+    # sai e entra de novo: agora o login pede o codigo do app
+    page.goto(BASE + "/account/dados"); page.get_by_role("button", name="Sair", exact=True).click(); page.wait_for_url(BASE + "/")
+    page.goto(BASE + "/login?next=%2Fadmin"); fill(page, "E-mail", EMAIL); fill(page, "Senha", PW3); page.get_by_role("button", name="Entrar").click()
+    page.wait_for_url("**/login/verificacao**")
+    check("com duas etapas, a senha certa NAO cria sessao (pede o codigo)", not any("session" in c["name"] and c["value"] for c in ctx.cookies()))
+    fill(page, "Código de verificação", "000000" if totp(secret, 1) != "000000" else "111111"); page.get_by_role("button", name="Confirmar").click()
+    expect(page.get_by_text("Código incorreto")).to_be_visible(); check("codigo errado e recusado", True)
+    fill(page, "Código de verificação", totp(secret, 1)); page.get_by_role("button", name="Confirmar").click(); page.wait_for_url("**/admin")
+    ck2 = next((c for c in ctx.cookies() if "session" in c["name"]), None)
+    hours = ((ck2["expires"] - time.time()) / 3600) if ck2 else 0
+    check("codigo certo entra no painel; sessao de admin expira em ate 12 h", ck2 is not None and 11 <= hours <= 12.1, f"{hours:.1f} h")
 
     # --- mobile ---
     m = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True).new_page()

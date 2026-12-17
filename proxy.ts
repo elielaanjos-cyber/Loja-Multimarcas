@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { infoPages } from "@/data/site";
+import { infoPages, siteConfig } from "@/data/site";
 import { SESSION_COOKIE } from "@/lib/auth/constants";
 
 /**
@@ -14,6 +14,9 @@ import { SESSION_COOKIE } from "@/lib/auth/constants";
  *    Indisponibilidade nunca é interpretada como "não existe".
  *  - Slug ausente de um manifesto com mais de 10 s é confirmado com um refresh antes de dar 404
  *    (janela máxima de falso 404 para um produto recém-criado: ~10 s).
+ *  - O manifesto NUNCA é buscado num endereço escolhido pelo visitante: o cabeçalho Host pode ser forjado, e um Host
+ *    falso faria o proxy baixar uma lista de outro servidor e guardá-la para todos (produtos reais dando 404).
+ *    Só usa o Host do pedido se ele for o domínio oficial (NEXT_PUBLIC_SITE_URL), o da implantação na Vercel ou localhost.
  */
 type Section = "products" | "categories" | "brands";
 type Manifest = Record<Section, Set<string>>;
@@ -49,6 +52,15 @@ function loadManifest(origin: string): Promise<Manifest | null> {
     }
   })();
   return inflight;
+}
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+function manifestOrigin(request: NextRequest): string {
+  const official = new URL(siteConfig.url);
+  const host = request.nextUrl.hostname;
+  const trusted = host === official.hostname || LOCAL_HOSTS.has(host) || (!!process.env.VERCEL_URL && host === process.env.VERCEL_URL);
+  return trusted ? request.nextUrl.origin : official.origin;
 }
 
 function notFound(request: NextRequest) {
@@ -88,12 +100,12 @@ export async function proxy(request: NextRequest) {
 
   const key = section as Section;
   const fresh = cached && Date.now() - cached.at < TTL_MS;
-  let manifest = fresh ? cached!.sets : await loadManifest(request.nextUrl.origin);
+  let manifest = fresh ? cached!.sets : await loadManifest(manifestOrigin(request));
   if (!manifest) return NextResponse.next(); // fail-open
   if (manifest[key].has(slug)) return NextResponse.next();
 
   if (cached && Date.now() - cached.at > MISS_REFRESH_AFTER_MS) {
-    manifest = await loadManifest(request.nextUrl.origin);
+    manifest = await loadManifest(manifestOrigin(request));
     if (!manifest) return NextResponse.next(); // fail-open
     if (manifest[key].has(slug)) return NextResponse.next();
   }

@@ -27,7 +27,7 @@ export function ProductImage({
       <div className="relative aspect-square w-full overflow-hidden bg-surface-muted">
         {/* URLs http(s) cadastradas pelo painel podem apontar para qualquer domínio (que não está em images.remotePatterns):
             `unoptimized` evita que o next/image rejeite o domínio e derrube a página. Arquivos locais de public/ continuam otimizados. */}
-        <Image src={src} alt={alt} fill sizes="(min-width: 1024px) 25vw, 50vw" unoptimized={/^https?:\/\//i.test(src)} className="object-contain" />
+        <Image src={src} alt={alt} fill referrerPolicy="no-referrer" sizes="(min-width: 1024px) 25vw, 50vw" unoptimized={/^https?:\/\//i.test(src)} className="object-contain" />
       </div>
     );
   }

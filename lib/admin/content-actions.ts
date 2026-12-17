@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/lib/auth/action-state";
 import { ADMIN_DENIAL_MESSAGES, requireAdmin } from "@/lib/auth/admin";
+import { recordAdminAction } from "@/lib/admin/audit";
 import { expireCatalogNow } from "@/lib/catalog-cache";
 import { expireSiteNow } from "@/lib/site/cache";
 import { parseBanner, validateHref } from "@/lib/admin/content-schemas";
@@ -44,14 +45,20 @@ function allValues(fd: FormData): Record<string, string> {
   return out;
 }
 
-/** Executa a gravação; `null` = falha de infraestrutura (já registrada no log). */
-async function run(label: string, work: () => Promise<content.Outcome>): Promise<content.Outcome | null> {
+/**
+ * Executa a gravação; `null` = falha de infraestrutura (já registrada no log).
+ * Deu certo: grava no registro de ações do painel (`audit` = o que aparece lá; `target` = em qual item).
+ */
+async function run(label: string, work: () => Promise<content.Outcome>, audit: string, target?: string | null): Promise<content.Outcome | null> {
+  let result: content.Outcome;
   try {
-    return await work();
+    result = await work();
   } catch (error) {
     logFailure(label, error);
     return null;
   }
+  if (result.ok) await recordAdminAction(audit, target);
+  return result;
 }
 
 /** Converte o resultado do serviço no estado do formulário (e expira o cache da loja quando deu certo). */
@@ -82,7 +89,7 @@ export async function saveBannerAction(_prev: FormState, formData: FormData): Pr
     sortOrder: str(formData, "sortOrder"),
   });
   if (!parsed.ok) return { message: REVIEW, fieldErrors: parsed.fieldErrors, values };
-  const result = await run("banner", () => (id ? content.updateBanner(id, parsed.data) : content.createBanner(parsed.data)));
+  const result = await run("banner", () => (id ? content.updateBanner(id, parsed.data) : content.createBanner(parsed.data)), id ? "Editou banner" : "Criou banner", parsed.data.title ?? id);
   const state = toState(result, id ? "Banner salvo. A home já mostra a alteração." : "Banner criado.", values);
   if (!id && state.ok) redirect("/admin/banners?criado=1");
   return state;
@@ -92,7 +99,7 @@ export async function setBannerActiveAction(_prev: FormState, formData: FormData
   const denied = await deny();
   if (denied) return denied;
   const active = str(formData, "active") === "1";
-  const result = await run("ativação de banner", () => content.setBannerActive(str(formData, "id"), active));
+  const result = await run("ativação de banner", () => content.setBannerActive(str(formData, "id"), active), active ? "Ativou banner" : "Escondeu banner", str(formData, "id"));
   return toState(result, active ? "Banner ativado." : "Banner escondido da loja.");
 }
 
@@ -100,14 +107,14 @@ export async function moveBannerAction(_prev: FormState, formData: FormData): Pr
   const denied = await deny();
   if (denied) return denied;
   const direction = str(formData, "direction") === "up" ? "up" : "down";
-  const result = await run("ordem de banner", () => content.moveBanner(str(formData, "id"), direction));
+  const result = await run("ordem de banner", () => content.moveBanner(str(formData, "id"), direction), "Mudou a ordem dos banners", str(formData, "id"));
   return toState(result, "Ordem atualizada.");
 }
 
 export async function deleteBannerAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const denied = await deny();
   if (denied) return denied;
-  const result = await run("exclusão de banner", () => content.deleteBanner(str(formData, "id")));
+  const result = await run("exclusão de banner", () => content.deleteBanner(str(formData, "id")), "Excluiu banner", str(formData, "id"));
   const state = toState(result, "Banner excluído.");
   if (state.ok && str(formData, "back") === "1") redirect("/admin/banners?excluido=1");
   return state;
@@ -221,7 +228,7 @@ export async function saveSettingsAction(_prev: FormState, formData: FormData): 
   if (!SECTIONS.includes(section)) return { message: "Formulário inválido.", values };
   const { patch, errors } = readSection(section, formData);
   if (Object.keys(errors).length) return { message: REVIEW, fieldErrors: errors, values };
-  const result = await run("configurações", () => content.saveSettings(patch));
+  const result = await run("configurações", () => content.saveSettings(patch), "Alterou configurações do site", section);
   return toState(result, "Alterações salvas. A loja já mostra a nova versão.", values);
 }
 
@@ -229,7 +236,7 @@ export async function saveSettingsAction(_prev: FormState, formData: FormData): 
 export async function deleteProductAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const denied = await deny();
   if (denied) return denied;
-  const result = await run("exclusão de produto", () => content.deleteProduct(str(formData, "id")));
+  const result = await run("exclusão de produto", () => content.deleteProduct(str(formData, "id")), "Excluiu produto", str(formData, "id"));
   const state = toState(result, "Produto excluído.");
   if (state.ok) redirect("/admin/produtos?excluido=1");
   return state;
@@ -238,27 +245,27 @@ export async function deleteProductAction(_prev: FormState, formData: FormData):
 export async function deleteVariantAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const denied = await deny();
   if (denied) return denied;
-  const result = await run("exclusão de variante", () => content.deleteVariant(str(formData, "id")));
+  const result = await run("exclusão de variante", () => content.deleteVariant(str(formData, "id")), "Excluiu variante", str(formData, "id"));
   return toState(result, "Variante excluída.");
 }
 
 export async function deleteBrandAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const denied = await deny();
   if (denied) return denied;
-  const result = await run("exclusão de marca", () => content.deleteBrand(str(formData, "id")));
+  const result = await run("exclusão de marca", () => content.deleteBrand(str(formData, "id")), "Excluiu marca", str(formData, "id"));
   return toState(result, "Marca excluída.");
 }
 
 export async function deleteCategoryAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const denied = await deny();
   if (denied) return denied;
-  const result = await run("exclusão de categoria", () => content.deleteCategory(str(formData, "id")));
+  const result = await run("exclusão de categoria", () => content.deleteCategory(str(formData, "id")), "Excluiu categoria", str(formData, "id"));
   return toState(result, "Categoria excluída.");
 }
 
 export async function deleteMediaAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const denied = await deny();
   if (denied) return denied;
-  const result = await run("exclusão de imagem", () => content.deleteMedia(str(formData, "id")));
+  const result = await run("exclusão de imagem", () => content.deleteMedia(str(formData, "id")), "Apagou imagem", str(formData, "id"));
   return toState(result, "Imagem apagada.");
 }

@@ -6,21 +6,55 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/auth/constants";
 /** Argon2id com os parâmetros mínimos recomendados pela OWASP (19 MiB, 2 passes, 1 thread). */
 const OPTIONS = { algorithm: 2 as Algorithm, memoryCost: 19_456, timeCost: 2, parallelism: 1 };
 
-export const hashPassword = (password: string) => hash(password, OPTIONS);
+/** O servidor está com cálculos de senha demais na fila: a tentativa é recusada (como "muitas tentativas"). */
+export class PasswordBusyError extends Error {
+  readonly name = "PasswordBusyError";
+}
 
-/** Falha sempre como `false` (hash malformado, etc.). Os parâmetros são lidos do próprio hash. */
-export async function verifyPassword(passwordHash: string, password: string): Promise<boolean> {
+/**
+ * Cada cálculo Argon2 usa ~19 MB de memória e CPU. Sem limite, uma enxurrada de logins/cadastros derruba o servidor.
+ * No máximo ARGON2_MAX_CONCURRENCY (padrão 4) ao mesmo tempo por instância; até ARGON2_MAX_QUEUE (padrão 32) esperam
+ * na fila; além disso, recusa na hora (PasswordBusyError).
+ */
+const MAX_ACTIVE = Math.max(1, Number(process.env.ARGON2_MAX_CONCURRENCY) || 4);
+const MAX_QUEUE = Math.max(0, Number(process.env.ARGON2_MAX_QUEUE) || 32);
+let active = 0;
+const queue: (() => void)[] = [];
+
+async function limited<T>(work: () => Promise<T>): Promise<T> {
+  if (active >= MAX_ACTIVE) {
+    if (queue.length >= MAX_QUEUE) throw new PasswordBusyError("Fila de verificação de senha cheia.");
+    await new Promise<void>((resolve) => queue.push(resolve));
+  } else {
+    active++;
+  }
   try {
-    return await verify(passwordHash, password);
-  } catch {
-    return false;
+    return await work();
+  } finally {
+    const next = queue.shift();
+    if (next) next(); // a vaga passa direto para o próximo da fila
+    else active--;
   }
 }
 
+export const hashPassword = (password: string) => limited(() => hash(password, OPTIONS));
+
+/** Falha como `false` (hash malformado, etc.); só `PasswordBusyError` propaga. Os parâmetros são lidos do próprio hash. */
+export async function verifyPassword(passwordHash: string, password: string): Promise<boolean> {
+  return limited(async () => {
+    try {
+      return await verify(passwordHash, password);
+    } catch {
+      return false;
+    }
+  });
+}
+
 let dummyHash: Promise<string> | undefined;
+// O hash fictício é calculado uma vez, fora da fila (não pode ser recusado por PasswordBusyError).
 /** Gasta o mesmo tempo de uma verificação real, para que "usuário inexistente" não seja distinguível pelo tempo. */
 export async function burnPasswordCheck(password: string): Promise<void> {
-  dummyHash ??= hashPassword("senha-ficticia-para-igualar-o-tempo");
+  dummyHash ??= hash("senha-ficticia-para-igualar-o-tempo", OPTIONS);
   await verifyPassword(await dummyHash, password);
 }
 

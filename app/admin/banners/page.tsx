@@ -18,7 +18,7 @@ function Thumb({ b }: { b: AdminBanner }) {
   const kind = b.placement === "HERO" ? "hero" : "promo";
   return b.imageUrl ? (
     // eslint-disable-next-line @next/next/no-img-element -- miniatura no painel
-    <img src={b.imageUrl} alt="" className="h-20 w-40 shrink-0 rounded border border-line object-cover" />
+    <img src={b.imageUrl} referrerPolicy="no-referrer" alt="" className="h-20 w-40 shrink-0 rounded border border-line object-cover" />
   ) : (
     <div className={`flex h-20 w-40 shrink-0 items-center justify-center rounded bg-gradient-to-r p-2 text-center text-xs font-black uppercase italic leading-tight text-white ${bannerGradient(b.style, kind)}`}>
       {b.title}

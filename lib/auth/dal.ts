@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { readSessionToken } from "@/lib/auth/session-cookie";
 import { roleAllows, type Role } from "@/lib/auth/roles";
+import { adminSetupPending } from "@/lib/auth/admin-policy";
 import { validateSession, type AuthUser } from "@/lib/auth/service";
 
 /**
@@ -34,5 +35,7 @@ export async function loadUser(returnTo = "/account", requiredRole: Role = "CUST
   if (state.status === "anonymous") redirect(`/login?next=${encodeURIComponent(returnTo)}`);
   // Sem permissão: não revela que a área existe.
   if (!roleAllows(state.user.role, requiredRole)) redirect("/");
+  // Administrador sem e-mail confirmado ou sem verificação em duas etapas: primeiro termina a configuração.
+  if (requiredRole === "ADMIN" && adminSetupPending(state.user)) redirect("/account/seguranca?admin=1");
   return state.user;
 }

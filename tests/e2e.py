@@ -23,7 +23,8 @@ def brl(text):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={"width": 1366, "height": 900}, locale="pt-BR")
+    # bypass_csp: os wait_for_function do Playwright avaliam texto como JS (eval), o que a CSP do site corretamente bloqueia.
+    ctx = b.new_context(viewport={"width": 1366, "height": 900}, locale="pt-BR", bypass_csp=True)
     page = ctx.new_page()
     errors = []
     page.on("console", lambda m: errors.append(m.text) if m.type in ("error", "warning") else None)

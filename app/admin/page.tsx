@@ -3,17 +3,21 @@ import Link from "next/link";
 import { loadUser } from "@/lib/auth/dal";
 import { CatalogUnavailableError } from "@/lib/catalog-errors";
 import { queryDashboardStats } from "@/lib/admin/queries";
+import { listRecentAdminActions } from "@/lib/admin/audit";
 import { AdminUnavailable, Card, PageHeader, StatCard } from "@/components/admin/ui";
 import { buttonClasses } from "@/components/ui/Button";
 
 export const metadata: Metadata = { title: "Visão geral" };
 
+const when = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+
 export default async function AdminHomePage() {
   const user = await loadUser("/admin", "ADMIN");
   if (user === "unavailable") return <AdminUnavailable />;
   let stats;
+  let activity;
   try {
-    stats = await queryDashboardStats();
+    [stats, activity] = await Promise.all([queryDashboardStats(), listRecentAdminActions(15)]);
   } catch (error) {
     if (error instanceof CatalogUnavailableError) return <AdminUnavailable />;
     throw error;
@@ -73,6 +77,25 @@ export default async function AdminHomePage() {
         <p className="mt-4 text-xs text-ink-muted">
           Vendas, pedidos e faturamento não aparecem aqui porque a loja ainda não tem checkout: nenhum desses números existe.
         </p>
+      </Card>
+
+      <Card className="mt-6" title="Atividade recente no painel">
+        {activity.length === 0 ? (
+          <p className="text-sm text-ink-muted">Nenhuma alteração registrada ainda.</p>
+        ) : (
+          <ul className="divide-y divide-line text-sm">
+            {activity.map((a) => (
+              <li key={a.id} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between">
+                <span>
+                  <span className="font-semibold">{a.action}</span>
+                  {a.target && <span className="text-ink-muted"> · {a.target}</span>}
+                </span>
+                <span className="shrink-0 text-xs text-ink-muted">{a.userEmail} · {when.format(a.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs text-ink-muted">Quem alterou o quê e quando. Se aparecer algo que você não fez, troque sua senha e confira os administradores.</p>
       </Card>
     </>
   );

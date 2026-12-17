@@ -21,7 +21,13 @@ pré-renderizadas com dados do banco). `tsc`, `eslint` e `prisma generate` NÃO 
 | `DATABASE_URL` | app (runtime, `lib/db.ts`) | Conexão do app. No Supabase: pooler em modo transação (porta 6543). |
 | `DIRECT_URL` | CLI do Prisma (`prisma.config.ts`: migrate, seed) | Conexão direta ou *session pooler* (porta 5432). Migrações não devem passar por pooler em modo transação. |
 | `DATABASE_POOL_MAX` | app (opcional, padrão 5) | Conexões por instância. |
-| `NEXT_PUBLIC_SITE_URL` | metadados/sitemap | URL pública. |
+| `NEXT_PUBLIC_SITE_URL` | metadados/sitemap, links dos e-mails | URL pública **https** (ex.: `https://www.minhaloja.com.br`). Em produção, sem ela (e fora da Vercel) os e-mails de senha/confirmação não são enviados. |
+| `DATABASE_SSL_CA` | app (opcional, recomendado) | Certificado do Supabase (Settings → Database → SSL Configuration → Download). Com ele a conexão é criptografada **e** o servidor é conferido. Sem ele: criptografada sem conferir. |
+| `AUTH_SECRET` | app (**obrigatório em produção**) | Segredo das chaves de limite, do cookie de dispositivo e da cifra do 2FA. `openssl rand -base64 32`. Trocar invalida os apps autenticadores (ver `user:2fa-reset`). |
+| `ADMIN_EMAILS` | app | E-mail(s) do dono. Viram ADMIN só depois de **confirmar o e-mail**. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | app | Verificação anti-robô (Cloudflare Turnstile, grátis) no cadastro, login e recuperação. Sem as duas, fica desligada (aviso no log em produção). |
+| `TRUSTED_PROXY_COUNT` | app (opcional, padrão 1) | Quantos proxies de confiança há na frente do app (Vercel ou um nginx = 1; Cloudflare + nginx = 2). Define qual IP do `X-Forwarded-For` vale para os limites de tentativas. |
+| `ARGON2_MAX_CONCURRENCY` / `ARGON2_MAX_QUEUE` | app (opcional, 4 / 32) | Cálculos de senha simultâneos por instância e fila máxima (proteção contra sobrecarga). |
 
 Prisma 7: a URL **não** fica no `schema.prisma`. Não existe `directUrl`: a CLI lê `DIRECT_URL` e o app usa `DATABASE_URL`
 via `@prisma/adapter-pg`. `.env` é ignorado pelo Git; só o `.env.example` é versionado.
@@ -30,6 +36,9 @@ via `@prisma/adapter-pg`. `.env` é ignorado pelo Git; só o `.env.example` é v
 1. Crie um projeto em supabase.com e copie as *connection strings* (Project Settings → Database).
 2. `DATABASE_URL` = *Transaction pooler* (6543). `DIRECT_URL` = conexão direta, ou *Session pooler* (5432) se sua rede não tiver IPv6.
 3. `npx prisma migrate deploy` e `npm run db:seed`.
+4. **Segurança** (ver também `docs/SEGURANCA.md`): a migração `enable_row_level_security` liga o RLS em todas as tabelas (a API automática do Supabase deixa de enxergá-las; o app não é afetado).
+   Em Settings → API, desligue a *Data API* (o app não usa). Em Settings → Database → SSL Configuration, ligue *Enforce SSL* e baixe o certificado para `DATABASE_SSL_CA`.
+   Adicione `?sslmode=require` ao `DIRECT_URL` (CLI do Prisma).
 > As strings do `.env.example` seguem o formato usual do Supabase, mas **não foram testadas contra um projeto real**
 > (o ambiente de desenvolvimento não tinha acesso ao Supabase). Confira na documentação atual.
 
@@ -98,19 +107,28 @@ sh tests/outage.sh down               # banco fora: nunca 404, UI de erro, noind
 
 
 ## Autenticação e contas de clientes
-Cadastro, login por e-mail e senha, logout, recuperação de senha por e-mail, edição de dados e troca de senha. Páginas: `/cadastro`, `/login`,
-`/esqueci-senha`, `/redefinir-senha`, `/account` (resumo), `/account/dados`, `/account/senha`.
+Cadastro com confirmação de e-mail, login por e-mail e senha (com verificação em duas etapas opcional para clientes e obrigatória para ADMIN), logout,
+recuperação de senha por e-mail, edição de dados e troca de senha. Páginas: `/cadastro`, `/verificar-email`, `/login`, `/login/verificacao`,
+`/esqueci-senha`, `/redefinir-senha`, `/account` (resumo), `/account/dados`, `/account/senha`, `/account/seguranca`.
 
 **Arquitetura (sessões em banco, padrão do guia do Next 16; sem Auth.js/JWT):**
 - `lib/auth/service.ts`: regras (sem APIs do Next, testável direto no banco). `lib/auth/actions.ts`: Server Actions. `lib/auth/dal.ts`: **única** porta de verificação de acesso.
 - **Senhas**: Argon2id (`@node-rs/argon2`, 19 MiB / 2 passes / 1 thread). Mínimo 10 caracteres, máximo 128, sem regras artificiais de composição; recusa senhas comuns, repetidas e derivadas do e-mail/nome.
 - **Sessão**: token aleatório de 256 bits no cookie `__Host-session` (produção; `session` em dev): `HttpOnly`, `Secure` (produção), `SameSite=Lax`, `Path=/`, 30 dias. No banco fica só o **SHA-256** do token. Expira em 30 dias (absoluto) ou 14 dias sem uso; máximo 10 sessões por usuário.
+  **ADMIN: 12 h no máximo e 2 h sem uso** (conferido a cada pedido, inclusive em sessões abertas antes da promoção).
+- **Confirmação de e-mail**: o cadastro NÃO entra sozinho; envia um link (48 h, uso único, só o hash no banco) e mostra a mesma mensagem exista o e-mail ou não (o dono de um e-mail já cadastrado recebe um aviso). A página do link confirma por botão (POST). Redefinir a senha pelo link também confirma o e-mail.
+- **Verificação em duas etapas (TOTP)**: app autenticador (RFC 6238), segredo cifrado com AES-256-GCM (chave derivada de `AUTH_SECRET`), código não reutilizável, 10 códigos de recuperação de uso único (só hash). Ativar exige senha + código e derruba as outras sessões. No login, a senha certa só cria um desafio (cookie `__Host-mfa`, 10 min, 5 códigos); limite de 5 códigos/15 min e 20/dia por conta. Celular perdido sem códigos: `npm run user:2fa-reset -- email`.
   Trocar/redefinir a senha derruba as outras sessões; "Sair de todos os dispositivos" na conta.
 - **Autorização**: papel `CUSTOMER`/`ADMIN` em `User.role`. `loadUser(returnTo, role)` (DAL) revalida a sessão no banco a cada página/ação. O `proxy.ts` só faz checagem otimista (sem cookie → `/login?next=…`).
-  Promover alguém a ADMIN (o cadastro público nunca cria administradores): `npm run user:role -- email@exemplo.com ADMIN`.
+  Promover alguém a ADMIN (o cadastro público nunca cria administradores): `npm run user:role -- email@exemplo.com ADMIN`, ou `ADMIN_EMAILS` (só com e-mail confirmado; todos os administradores recebem um e-mail quando surge um novo).
+  **O painel só abre para ADMIN com e-mail confirmado E verificação em duas etapas ativa** (senão, `/admin` leva a `/account/seguranca`).
 - **Defesas**: mensagem única para "senha errada" e "e-mail inexistente" (com hash fictício para igualar o tempo); limite de tentativas por e-mail e por IP (`AuthRateLimit`, independe de a conta existir:
-  login 5/15 min por e-mail e 20/15 min por IP; cadastro 10/h por IP; recuperação 3/h por e-mail); `next` restrito a caminhos internos; resposta da recuperação idêntica exista a conta ou não;
-  token de recuperação só em hash, validade 1 h, uso único; Server Actions com verificação de Origin nativa do Next (CSRF); cabeçalhos `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; telas de auth `no-store` + `noindex`.
+  login 5/15 min por e-mail e 20/15 min por IP; cadastro 10/h por IP; recuperação 3/h por e-mail). O limite é **atômico** (cada pedido reserva a tentativa antes de contar: rajadas simultâneas não passam)
+  e o IP vem do `X-Forwarded-For` acrescentado pelo proxy de confiança (`TRUSTED_PROXY_COUNT`), nunca do que o visitante escreve; IPv6 conta por /64.
+  **Dispositivo conhecido** (cookie `__Host-device` assinado, por e-mail): o navegador onde a conta já entrou tem limite próprio, então errar a senha do dono de propósito não o tranca para fora.
+  Anti-robô (Turnstile) no cadastro, login e recuperação; cálculos Argon2 limitados por instância (fila cheia = "muitas tentativas").
+  `next` restrito a caminhos internos; resposta da recuperação idêntica exista a conta ou não; token de recuperação só em hash, validade 1 h, uso único; Server Actions com verificação de Origin nativa do Next (CSRF);
+  cabeçalhos CSP, HSTS (produção), `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, sem `X-Powered-By`; telas de auth `no-store` + `noindex`.
 - **Cabeçalho**: o item "Entrar / Olá, Maria" é o único trecho dinâmico (`<Suspense>`); o resto da loja segue pré-renderizado.
 
 **Configuração** (`.env`): `AUTH_SECRET` (**obrigatório em produção**; `openssl rand -base64 32`), `SMTP_URL` e `MAIL_FROM` para e-mail. Sem `SMTP_URL`: em desenvolvimento o e-mail (com o link) aparece no console;
@@ -118,8 +136,8 @@ Cadastro, login por e-mail e senha, logout, recuperação de senha por e-mail, e
 configure `serverActions.allowedOrigins` no `next.config.ts`.
 
 **Limites conhecidos**
-- O cadastro informa "e-mail já cadastrado" (UX); a enumeração por aí é limitada por IP. Login e recuperação não revelam a existência da conta.
-- Não há verificação de e-mail (`User.emailVerifiedAt` está reservado), troca de e-mail, 2FA nem login social.
+- Não há troca de e-mail nem login social. Clientes podem entrar antes de confirmar o e-mail (só ADMIN exige).
+- A CSP permite scripts inline (`'unsafe-inline'`): exigência do Next com páginas pré-renderizadas (PPR não aceita nonce). Ainda bloqueia scripts e frames de outros sites e o envio de formulários para fora.
 - Com cookie revogado/inválido a rota protegida responde 200 com redirecionamento embutido no stream (sem nenhum dado do usuário); o 307 real do `proxy` só ocorre sem cookie.
 - Carrinho e favoritos continuam no `localStorage` (não são vinculados à conta).
 - Não foi testado envio por um provedor SMTP real (só contra um servidor SMTP local de teste).
@@ -133,10 +151,11 @@ configure `serverActions.allowedOrigins` no `next.config.ts`.
 **Acessar:** abra `https://SEU-SITE/admin`. Só entram contas com papel **ADMIN** (a senha é a da sua conta, com as mesmas proteções do login da loja).
 
 **Criar o seu acesso (uma vez só):**
-1. No `.env` (ou nas variáveis de ambiente da hospedagem), coloque o seu e-mail: `ADMIN_EMAILS="voce@exemplo.com"` (vários: separe por vírgula) e reinicie o site.
-2. Entre em `/cadastro` e crie a conta com **esse mesmo e-mail** e a senha que quiser (mínimo 10 caracteres). Pronto: a conta já nasce ADMIN. Se a conta já existia, basta sair e entrar de novo.
-3. Faça isso logo após configurar a variável: o e-mail do cadastro não é verificado.
-4. Esqueceu a senha? Use "Esqueci minha senha" no `/login` (exige SMTP configurado em produção). Alternativa sem variável: `npm run user:role -- email@exemplo.com ADMIN`.
+1. No `.env` (ou nas variáveis de ambiente da hospedagem), coloque o seu e-mail: `ADMIN_EMAILS="voce@exemplo.com"` (vários: separe por vírgula) e reinicie o site. O envio de e-mail (`SMTP_URL`/`MAIL_FROM`) precisa estar configurado.
+2. Entre em `/cadastro` e crie a conta com **esse mesmo e-mail**. Abra o e-mail de confirmação e clique em "Confirmar meu e-mail": a conta vira ADMIN.
+   Se alguém já tiver cadastrado o seu e-mail, use "Esqueci minha senha": a redefinição pelo link confirma o e-mail, derruba quem estiver logado e, no próximo login, você vira ADMIN.
+3. Em `/admin` o site leva você a **Minha conta → Segurança** para ativar a verificação em duas etapas (app autenticador no celular). Guarde os códigos de recuperação.
+4. Esqueceu a senha? "Esqueci minha senha" no `/login`. Perdeu o celular e os códigos? `npm run user:2fa-reset -- voce@exemplo.com`. Alternativa sem variável: `npm run user:role -- email@exemplo.com ADMIN`.
 
 **O que dá para ajustar sem mexer em código**
 | Tela | O que faz |
@@ -154,6 +173,8 @@ As alterações aparecem na loja na hora (o cache é expirado ao salvar).
 **Onde ficam os dados:** tudo no mesmo PostgreSQL do catálogo. Tabelas novas (migração `add_site_content`): `banners`, `site_settings` (configurações em JSON, validadas por `lib/site/settings-schema.ts`; sem nada gravado valem os padrões de `data/site.ts`) e `media_files` (imagens enviadas).
 As **imagens ficam no banco** e são servidas em `/media/<id>` com cache de 1 ano (o conteúdo de um id nunca muda). Assim o upload funciona em qualquer hospedagem (Vercel, VPS, PC) sem disco persistente nem conta em serviço de storage. As fotos são reduzidas no navegador antes do envio (lado maior até 1600 px; banners 2400 px; WEBP), o que costuma dar 100–500 KB por foto; limite de 8 MB por arquivo. Só JPG, PNG, WEBP, GIF e AVIF (o formato é conferido pelos bytes; SVG é recusado).
 Se um dia o volume de imagens crescer muito (milhares), vale mover para um storage (Supabase Storage/Cloudinary) mantendo o mesmo campo de URL.
+
+**Registro de ações:** cada alteração feita no painel (produtos, estoque, banners, configurações, exclusões, upload) e a entrada de um novo ADMIN ficam em `admin_audit_logs` (quem, o quê, item, IP, quando; guardado por ~1 ano) e aparecem em "Atividade recente no painel" na Visão geral.
 
 **Segurança:** toda Server Action nova começa com `requireAdmin()` (teste estático cobre `lib/admin/actions.ts` e `lib/admin/content-actions.ts`); o upload (`/api/admin/upload`) confere a origem (CSRF) e o papel ADMIN antes de ler o arquivo. Exclusões definitivas ficam em `lib/admin/content-service.ts` (o `lib/admin/service.ts` continua sem apagar nada) e pedem confirmação na tela.
 Excluir um produto apaga as variações; carrinhos já salvos no navegador de clientes apenas deixam de achá-lo (prefira **Desativar** se o produto pode voltar).

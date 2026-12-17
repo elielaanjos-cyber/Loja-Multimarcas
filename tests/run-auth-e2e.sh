@@ -7,7 +7,7 @@ export AUTH_SECRET=test-secret-e2e  # o Python usa o mesmo segredo para limpar s
 SMTP_URL="smtp://127.0.0.1:2525/?ignoreTLS=true" MAIL_FROM="MINHA LOJA <nao-responda@example.test>" \
   npx next start -p 3100 >/tmp/auth-e2e-server.log 2>&1 & SRV=$!
 sleep 7
-BASE=http://localhost:3100 python3 tests/auth-e2e.py; CODE=$?
+BASE=http://localhost:3100 ${PYTHON:-python3} tests/auth-e2e.py; CODE=$?
 kill $SINK $SRV 2>/dev/null
 # encerra so quem escuta a porta 3100 (nunca `pkill next-server`, que mataria o seu `next dev` ou outros servidores)
 if command -v lsof >/dev/null 2>&1; then PIDS=$(lsof -ti tcp:3100 2>/dev/null); [ -n "$PIDS" ] && kill $PIDS 2>/dev/null

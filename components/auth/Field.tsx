@@ -2,7 +2,7 @@ export function Field({
   label, name, type = "text", defaultValue, error, autoComplete, required = true, hint, inputMode, maxLength,
 }: {
   label: string; name: string; type?: string; defaultValue?: string; error?: string; autoComplete?: string;
-  required?: boolean; hint?: string; inputMode?: "text" | "tel" | "email"; maxLength?: number;
+  required?: boolean; hint?: string; inputMode?: "text" | "tel" | "email" | "numeric"; maxLength?: number;
 }) {
   const id = `f-${name}`;
   const describedBy = [error ? `${id}-err` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined;

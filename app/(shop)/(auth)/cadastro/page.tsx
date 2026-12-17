@@ -13,7 +13,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
     <>
       <h1 className="text-2xl font-extrabold">Criar conta</h1>
       <p className="mb-5 mt-1 text-sm text-ink-muted">Leva menos de um minuto.</p>
-      <RegisterForm next={target} />
+      <RegisterForm />
     </>
   );
 }

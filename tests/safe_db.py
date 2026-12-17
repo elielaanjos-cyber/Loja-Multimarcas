@@ -33,7 +33,7 @@ def rate_key(secret, purpose, value):
 def clean_rate_limits(psql, secret, emails, ips, since_epoch):
     """Remove só as chaves das identidades desta execução criadas desde `since_epoch`. Chaves sao hex (sem risco de injecao)."""
     keys = [rate_key(secret, p, e) for e in emails for p in ("login:email", "reset:email")]
-    keys += [rate_key(secret, p, i) for i in ips for p in ("register:ip", "login:ip", "reset:ip", "reset-submit:ip")]
+    keys += [rate_key(secret, p, i) for i in ips for p in ("register:ip", "login:ip", "reset:ip", "reset-submit:ip", "verify-submit:ip")]
     if not keys: return
     quoted = ",".join(f"'{k}'" for k in keys)
     psql(f"delete from auth_rate_limits where key in ({quoted}) and \"createdAt\" >= to_timestamp({int(since_epoch)})")

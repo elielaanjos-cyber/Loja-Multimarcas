@@ -121,14 +121,26 @@ model User {
   passwordHash      String
   role              UserRole             @default(CUSTOMER)
   isActive          Boolean              @default(true)
-  /// Reservado para verificação de e-mail (ainda não exigida).
+  /// Quando o dono do e-mail provou que recebe mensagens nele (link de confirmação ou de recuperação de senha).
+  /// Exigido para virar ADMIN por ADMIN_EMAILS e para usar o painel.
   emailVerifiedAt   DateTime?
+  /// Verificação em duas etapas (TOTP, app autenticador). Segredo cifrado com AES-256-GCM (chave derivada de AUTH_SECRET).
+  totpSecretEnc     String?
+  /// Segredo gerado na tela de ativação, ainda não confirmado com um código.
+  totpPendingEnc    String?
+  totpEnabledAt     DateTime?
+  /// Último intervalo de 30 s aceito: o mesmo código não serve duas vezes.
+  totpLastStep      Int?
+  /// SHA-256 dos códigos de recuperação ainda não usados (cada um vale uma vez).
+  recoveryCodeHashes String[]           @default([])
   passwordChangedAt DateTime             @default(now())
   lastLoginAt       DateTime?
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   sessions          Session[]
   resetTokens       PasswordResetToken[]
+  verifyTokens      EmailVerificationToken[]
+  loginChallenges   LoginChallenge[]
 
   @@map("users")
 }
@@ -161,6 +173,50 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+/// Link de confirmação de e-mail (uso único). Só o SHA-256 do token é gravado.
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId])
+  @@map("email_verification_tokens")
+}
+
+/// Login em andamento: a senha já conferiu e falta o código da verificação em duas etapas.
+model LoginChallenge {
+  id        String   @id @default(cuid())
+  userId    String
+  /// SHA-256 do token guardado no cookie temporário do navegador.
+  tokenHash String   @unique
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  userAgent String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([userId])
+  @@map("login_challenges")
+}
+
+/// Registro do que cada administrador alterou (quem, o quê, quando). Não guarda o conteúdo alterado.
+model AdminAuditLog {
+  id        String   @id @default(cuid())
+  /// Sem FK: o registro continua existindo mesmo se a conta for apagada.
+  userId    String?
+  userEmail String
+  action    String
+  target    String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("admin_audit_logs")
 }
 
 /// Janela deslizante de tentativas (login, cadastro, recuperação). `key` já vem com hash (e-mail/IP nunca em claro).
