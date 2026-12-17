@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { FormState } from "@/lib/auth/action-state";
 import type { FieldErrors } from "@/lib/auth/schemas";
 import { ADMIN_DENIAL_MESSAGES, requireAdmin } from "@/lib/auth/admin";
+import { recordAdminAction } from "@/lib/admin/audit";
 import { expireCatalogNow } from "@/lib/catalog-cache";
 import { brandSchema, categorySchema, parseProduct, parseWith, stockSchema, variantSchema } from "@/lib/admin/schemas";
 import * as service from "@/lib/admin/service";
@@ -14,14 +15,16 @@ import * as service from "@/lib/admin/service";
  *   1. requireAdmin()  — sessão válida no banco + papel ADMIN (nunca confia em campo do formulário);
  *   2. validação no servidor (Zod);
  *   3. regra de negócio/transação (lib/admin/service.ts);
- *   4. afterWrite() — expireCatalogNow() (a loja pública reflete a alteração) + atualização das telas do painel.
+ *   4. afterWrite() — registro da ação (quem fez o quê) + expireCatalogNow() (a loja pública reflete a alteração)
+ *      + atualização das telas do painel.
  * Este arquivo só exporta funções assíncronas (exigência de "use server"); helpers ficam privados.
  */
 const GENERIC = "Não foi possível salvar agora. Tente novamente em instantes.";
 const REVIEW = "Revise os campos destacados.";
 
-/** Depois de gravar: expira o catálogo público e re-renderiza as telas do painel (que não usam cache). */
-function afterWrite() {
+/** Depois de gravar: registra a ação, expira o catálogo público e re-renderiza as telas do painel (que não usam cache). */
+async function afterWrite(action: string, target?: string | null) {
+  await recordAdminAction(action, target);
   expireCatalogNow();
   revalidatePath("/admin", "layout");
 }
@@ -110,7 +113,7 @@ export async function createProductAction(_prev: FormState, formData: FormData):
     return { message: GENERIC, values };
   }
   if (!result.ok) return failed(result, values);
-  afterWrite();
+  await afterWrite("Criou produto", product.data.name);
   redirect(`/admin/produtos/${result.id}?criado=1`);
 }
 
@@ -130,7 +133,7 @@ export async function updateProductAction(_prev: FormState, formData: FormData):
     return { message: GENERIC, values };
   }
   if (!result.ok) return failed(result, values);
-  afterWrite();
+  await afterWrite("Editou produto", product.data.name);
   return { ok: true, message: "Produto salvo. A loja já reflete as alterações.", values };
 }
 
@@ -149,7 +152,7 @@ export async function setProductActiveAction(_prev: FormState, formData: FormDat
     return { message: GENERIC };
   }
   if (!result.ok) return { message: result.message ?? REVIEW, fieldErrors: result.fieldErrors };
-  afterWrite();
+  await afterWrite(active ? "Ativou produto" : "Desativou produto", id);
   return { ok: true, message: active ? "Produto ativado: já aparece na loja." : "Produto desativado: saiu da loja (continua cadastrado)." };
 }
 
@@ -187,7 +190,7 @@ export async function createVariantAction(_prev: FormState, formData: FormData):
     return { message: GENERIC, values };
   }
   if (!result.ok) return failed(result, values);
-  afterWrite();
+  await afterWrite("Criou variante", productId);
   return { ok: true, message: `Variante cadastrada.${groupNote(result.groupUpdated, parsed.data.size)}` };
 }
 
@@ -207,7 +210,7 @@ export async function updateVariantAction(_prev: FormState, formData: FormData):
     return { message: GENERIC, values };
   }
   if (!result.ok) return failed(result, values);
-  afterWrite();
+  await afterWrite("Editou variante", variantId);
   return { ok: true, message: `Variante salva.${groupNote(result.groupUpdated, parsed.data.size)}`, values };
 }
 
@@ -229,7 +232,7 @@ export async function updateStockAction(_prev: FormState, formData: FormData): P
     return { message: GENERIC, values };
   }
   if (!result.ok) return failed(result, values);
-  afterWrite();
+  await afterWrite("Alterou estoque", variantId);
   return { ok: true, message: "Estoque salvo.", values: { stock: result.stock === null ? "" : String(result.stock) } };
 }
 
@@ -259,7 +262,7 @@ export async function createBrandAction(_prev: FormState, formData: FormData): P
     return { message: GENERIC, values };
   }
   if (!result.ok) return failed(result, values);
-  afterWrite();
+  await afterWrite("Criou marca", parsed.data.name);
   return { ok: true, message: "Marca cadastrada." };
 }
 
@@ -282,7 +285,7 @@ export async function updateBrandAction(_prev: FormState, formData: FormData): P
     return { message: GENERIC, values };
   }
   if (!result.ok) return failed(result, values);
-  afterWrite();
+  await afterWrite("Editou marca", parsed.data.name);
   return { ok: true, message: `Marca salva.${activeNote(parsed.data.isActive, result.productCount, "desta marca")}`, values };
 }
 
@@ -300,7 +303,7 @@ export async function setBrandActiveAction(_prev: FormState, formData: FormData)
     return { message: GENERIC };
   }
   if (!result.ok) return { message: result.message ?? REVIEW };
-  afterWrite();
+  await afterWrite(active ? "Ativou marca" : "Desativou marca", id);
   return { ok: true, message: `${active ? "Marca ativada." : "Marca desativada."}${activeNote(active, result.productCount, "desta marca")}` };
 }
 
@@ -330,7 +333,7 @@ export async function createCategoryAction(_prev: FormState, formData: FormData)
     return { message: GENERIC, values };
   }
   if (!result.ok) return failed(result, values);
-  afterWrite();
+  await afterWrite("Criou categoria", parsed.data.name);
   return { ok: true, message: "Categoria cadastrada." };
 }
 
@@ -350,7 +353,7 @@ export async function updateCategoryAction(_prev: FormState, formData: FormData)
     return { message: GENERIC, values };
   }
   if (!result.ok) return failed(result, values);
-  afterWrite();
+  await afterWrite("Editou categoria", parsed.data.name);
   return { ok: true, message: `Categoria salva.${activeNote(parsed.data.isActive, result.productCount, "desta categoria")}`, values };
 }
 
@@ -368,6 +371,6 @@ export async function setCategoryActiveAction(_prev: FormState, formData: FormDa
     return { message: GENERIC };
   }
   if (!result.ok) return { message: result.message ?? REVIEW };
-  afterWrite();
+  await afterWrite(active ? "Ativou categoria" : "Desativou categoria", id);
   return { ok: true, message: `${active ? "Categoria ativada." : "Categoria desativada."}${activeNote(active, result.productCount, "desta categoria")}` };
 }

@@ -1,6 +1,7 @@
 /**
  * Define o papel de um usuário (CUSTOMER | ADMIN). Uso:  npm run user:role -- email@exemplo.com ADMIN
- * Não há tela para isso (o painel administrativo ainda não existe): é uma operação deliberada de quem tem acesso ao banco.
+ * Não há tela para isso: é uma operação deliberada de quem tem acesso ao banco. Um ADMIN só usa o painel depois de
+ * confirmar o e-mail e ativar a verificação em duas etapas (Minha conta > Segurança): o painel leva até lá.
  */
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";

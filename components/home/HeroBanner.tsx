@@ -40,7 +40,7 @@ export function HeroBanner({ banners }: { banners: SiteBanner[] }) {
       {banner.imageUrl && (
         <picture>
           {banner.mobileImageUrl && <source media="(max-width: 639px)" srcSet={banner.mobileImageUrl} />}
-          <img src={banner.imageUrl} alt={banner.title ?? banner.eyebrow ?? "Campanha em destaque"} className="absolute inset-0 h-full w-full object-cover" fetchPriority={index === 0 ? "high" : "auto"} />
+          <img src={banner.imageUrl} referrerPolicy="no-referrer" alt={banner.title ?? banner.eyebrow ?? "Campanha em destaque"} className="absolute inset-0 h-full w-full object-cover" fetchPriority={index === 0 ? "high" : "auto"} />
         </picture>
       )}
       {banner.imageUrl && !hasText && banner.ctaHref && (

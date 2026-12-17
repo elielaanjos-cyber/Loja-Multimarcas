@@ -11,7 +11,7 @@ function PromoInner({ b }: { b: SiteBanner }) {
       {b.imageUrl && (
         <picture>
           {b.mobileImageUrl && <source media="(max-width: 639px)" srcSet={b.mobileImageUrl} />}
-          <img src={b.imageUrl} alt={hasText ? "" : (b.title ?? "Campanha")} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={b.imageUrl} referrerPolicy="no-referrer" alt={hasText ? "" : (b.title ?? "Campanha")} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         </picture>
       )}
       {hasText && (

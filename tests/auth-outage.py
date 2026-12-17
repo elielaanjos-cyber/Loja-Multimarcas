@@ -34,7 +34,10 @@ pg("start"); start_server("/tmp/outage-a.log")
 with sync_playwright() as p:
     b = p.chromium.launch(); c = b.new_context(); pg_ = c.new_page(); pg_.goto(B + "/cadastro")
     pg_.get_by_label("Nome completo").fill("Pessoa Resiliente"); pg_.get_by_label("E-mail", exact=True).fill(EM)
-    pg_.get_by_label("Senha", exact=True).fill(PW); pg_.get_by_label("Confirmar senha").fill(PW); pg_.get_by_role("button", name="Criar conta").click(); pg_.wait_for_url("**/account")
+    pg_.get_by_label("Senha", exact=True).fill(PW); pg_.get_by_label("Confirmar senha").fill(PW); pg_.get_by_role("button", name="Criar conta").click()
+    pg_.get_by_text("Pronto! Enviamos um e-mail").wait_for()  # o cadastro nao entra sozinho: entra pelo login
+    pg_.goto(B + "/login"); pg_.get_by_label("E-mail", exact=True).fill(EM); pg_.get_by_label("Senha", exact=True).fill(PW)
+    pg_.get_by_role("button", name="Entrar").click(); pg_.wait_for_url("**/account")
     ck = next(x for x in c.cookies() if "session" in x["name"]); hdr = {"Cookie": f"{ck['name']}={ck['value']}"}
     check("preparo: usuario com sessao valida criado", True)
 

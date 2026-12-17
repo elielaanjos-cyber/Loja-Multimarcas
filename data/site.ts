@@ -4,7 +4,13 @@ export const siteConfig = {
   tagline: "Suplementos e nutrição esportiva das melhores marcas",
   description:
     "Loja multimarcas de suplementos alimentares, produtos esportivos e nutrição. Compare produtos de diferentes fabricantes em um só lugar.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  /**
+   * Endereço público do site (links dos e-mails, sitemap, canonical). Defina NEXT_PUBLIC_SITE_URL em produção
+   * (ex.: https://www.minhaloja.com.br). Na Vercel, sem ela, usa o domínio de produção do projeto.
+   */
+  url:
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
   announcement: "Catálogo de demonstração: produtos e preços fictícios para validação do layout.",
   /** Avisos da faixa rolante do topo (um por item). Vazio = a faixa não aparece. Use só informações reais. */
   announcements: [

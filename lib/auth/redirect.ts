@@ -10,6 +10,6 @@ export function safeNext(value: unknown, fallback = "/account"): string {
     return fallback;
   }
   // Não volta para as telas de autenticação (evita laços).
-  if (/^\/(login|cadastro|esqueci-senha|redefinir-senha)(\/|\?|$)/.test(value)) return fallback;
+  if (/^\/(login|cadastro|esqueci-senha|redefinir-senha|verificar-email)(\/|\?|$)/.test(value)) return fallback;
   return value;
 }

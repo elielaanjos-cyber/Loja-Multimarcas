@@ -53,6 +53,16 @@ export const changePasswordSchema = z
   .object({ currentPassword: anyPassword, newPassword, confirmPassword: z.string() })
   .refine((d) => confirm(d, "newPassword"), mismatch);
 
+/** Código do app autenticador (6 dígitos) ou código de recuperação (xxxx-xxxx-xx). */
+const secondFactor = z
+  .string()
+  .trim()
+  .min(6, "Digite o código de 6 dígitos do app.")
+  .max(20, "Código inválido.");
+
+export const mfaCodeSchema = z.object({ code: secondFactor });
+export const confirmTotpSchema = z.object({ password: anyPassword, code: secondFactor });
+
 export type FieldErrors = Record<string, string[]>;
 export function fieldErrorsOf(error: z.ZodError): FieldErrors {
   return z.flattenError(error).fieldErrors as FieldErrors;

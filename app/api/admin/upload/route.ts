@@ -1,4 +1,5 @@
 import { ADMIN_DENIAL_MESSAGES, requireAdmin } from "@/lib/auth/admin";
+import { recordAdminAction } from "@/lib/admin/audit";
 import { saveMedia } from "@/lib/admin/media";
 import { MEDIA_MAX_BYTES } from "@/lib/admin/media-format";
 
@@ -39,7 +40,9 @@ export async function POST(request: Request) {
   const num = (key: string) => Number(form.get(key) ?? 0) || undefined;
   try {
     const result = await saveMedia({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), width: num("width"), height: num("height") });
-    return result.ok ? json(200, { url: result.url }) : json(400, { message: result.message });
+    if (!result.ok) return json(400, { message: result.message });
+    await recordAdminAction("Enviou imagem", result.url);
+    return json(200, { url: result.url });
   } catch (error) {
     console.error(`[upload] falha: ${(error as Error).name}`);
     return json(500, { message: "Não foi possível salvar a imagem agora. Tente novamente." });

@@ -15,6 +15,11 @@ import { rateKey, sha256 } from "../lib/auth/tokens";
 import { passwordPolicyError } from "../lib/auth/password";
 import { changePasswordSchema, fieldErrorsOf, profileSchema, registerSchema } from "../lib/auth/schemas";
 import { safeNext } from "../lib/auth/redirect";
+import { clientIpFrom } from "../lib/auth/client-ip";
+import { newDeviceCookie, verifyDeviceCookie } from "../lib/auth/device";
+import { hotp, currentStep } from "../lib/auth/totp";
+import { databaseSsl } from "../lib/db";
+import { absoluteUrl } from "../lib/site/url";
 import { roleAllows } from "../lib/auth/roles";
 import { MailNotConfiguredError, sendMail } from "../lib/mail/mailer";
 import { resetPasswordEmail } from "../lib/mail/templates";
@@ -27,6 +32,7 @@ const run = Date.now().toString(36);
 let n = 0;
 const ownedEmails = new Set<string>();
 const ownedIps = new Set<string>();
+const ownedDevices = new Set<string>();
 const email = (tag = "u") => { const e = `${tag}-${run}-${n++}@example.test`; ownedEmails.add(e); return e; };
 const PW = "uma-senha-bem-longa-9";
 let ipN = 0;
@@ -41,14 +47,23 @@ async function register(tag = "u", password = PW) {
   const e = email(tag);
   const r = await auth.registerUser({ name: "Maria da Silva", email: e, password, ip: ip(), userAgent: "teste" });
   assert.ok(r.ok, `register falhou: ${JSON.stringify(r)}`);
-  return { email: e, ...r };
+  // O cadastro não entra mais sozinho (a pessoa confirma o e-mail e depois entra): a sessão do teste é criada à parte.
+  const session = await auth.createSession(r.user.id, "teste");
+  return { email: e, ...r, ...session };
+}
+/** Login que deve dar certo SEM segunda etapa: devolve a sessão. */
+function loggedIn(l: Awaited<ReturnType<typeof auth.loginUser>>) {
+  assert.ok(l.ok && !l.mfaRequired, `login deveria entrar direto: ${JSON.stringify(l)}`);
+  return l as Extract<typeof l, { mfaRequired: false }>;
 }
 const aged = (ms: number) => new Date(Date.now() - ms);
 /** Chaves de rate limit (HMAC) das identidades criadas por ESTA execução. */
 const ownedRateKeys = (userIds: string[]) => [
   ...[...ownedEmails].flatMap((e) => [rateKey("login:email", e), rateKey("reset:email", e)]),
   ...[...ownedIps].flatMap((a) => [rateKey("register:ip", a), rateKey("login:ip", a), rateKey("reset:ip", a), rateKey("reset-submit:ip", a)]),
-  ...userIds.map((id) => rateKey("change:user", id)),
+  ...userIds.flatMap((id) => ["change:user", "verify:user", "mfa:user", "mfa:user:day", "mfa-setup:user"].map((p) => rateKey(p, id))),
+  ...[...ownedIps].map((a) => rateKey("verify-submit:ip", a)),
+  ...[...ownedDevices].map((d) => rateKey("login:device", d)),
 ];
 // Usuários desta execução: e-mails com "-<run>-" gerados por email() (identificador único por execução).
 const myUsers = { email: { contains: `-${run}-`, endsWith: "@example.test" } } as const;
@@ -168,10 +183,10 @@ async function main() {
   await test("login correto cria sessão e atualiza lastLoginAt", async () => {
     const r = await register("ok"); const before = (await db.user.findUniqueOrThrow({ where: { id: r.user.id } })).lastLoginAt;
     await new Promise((s) => setTimeout(s, 20));
-    const l = await auth.loginUser({ email: r.email, password: PW, ip: ip() });
-    assert.ok(l.ok && (await auth.validateSession(l.token))?.id === r.user.id);
+    const l = loggedIn(await auth.loginUser({ email: r.email, password: PW, ip: ip() }));
+    assert.equal((await auth.validateSession(l.token))?.id, r.user.id);
     const after = (await db.user.findUniqueOrThrow({ where: { id: r.user.id } })).lastLoginAt;
-    assert.ok(after && before && after > before);
+    assert.ok(after && (!before || after > before)); // o cadastro não entra mais, então antes pode ser null
   });
   await test("limite de tentativas: 5 falhas bloqueiam até a senha CORRETA; e-mail inexistente se comporta igual (sem enumeração)", async () => {
     const real = await register("lim"); const ghost = email("limghost"); const myIp = ip();
@@ -266,6 +281,141 @@ async function main() {
     assert.equal(u.name, "Nome Novo"); assert.equal(u.phone, "11912345678");
     const after = await db.user.findUniqueOrThrow({ where: { id: r.user.id } });
     assert.equal(after.email, before.email); assert.equal(after.passwordHash, before.passwordHash);
+  });
+
+  // ---------- endurecimento de segurança (auditoria de 17/12/2026) ----------
+  await test("ADMIN_EMAILS: cadastro e login SEM e-mail confirmado nunca viram ADMIN; confirmar o e-mail promove", async () => {
+    const e = email("envadmin"); const env = process.env as Record<string, string | undefined>; const saved = env.ADMIN_EMAILS;
+    env.ADMIN_EMAILS = `outra@example.test, ${e}`;
+    try {
+      const r = await auth.registerUser({ name: "Invasor", email: e, password: PW, ip: ip() });
+      assert.ok(r.ok && r.user.role === "CUSTOMER" && !r.user.emailVerified, "cadastro promoveu sem confirmar o e-mail");
+      const l = loggedIn(await auth.loginUser({ email: e, password: PW, ip: ip() }));
+      assert.equal(l.user.role, "CUSTOMER", "login promoveu sem confirmar o e-mail");
+      assert.equal(l.promoted, false);
+      const v = await auth.verifyEmail({ token: r.verifyToken, ip: ip() });
+      assert.ok(v.ok && v.promoted && v.user.role === "ADMIN" && v.user.emailVerified);
+      assert.deepEqual(await auth.verifyEmail({ token: r.verifyToken, ip: ip() }), { ok: false, error: "invalid_token" }, "link de uso único");
+    } finally { if (saved === undefined) delete env.ADMIN_EMAILS; else env.ADMIN_EMAILS = saved; }
+  });
+  await test("dono recupera o e-mail cadastrado por um invasor: redefinir a senha confirma o e-mail, derruba o invasor e promove no login", async () => {
+    const e = email("squat"); const env = process.env as Record<string, string | undefined>; const saved = env.ADMIN_EMAILS;
+    env.ADMIN_EMAILS = e;
+    try {
+      const squatter = await register("squat-x"); void squatter;
+      const r = await auth.registerUser({ name: "Invasor", email: e, password: PW, ip: ip() }); assert.ok(r.ok);
+      const intruder = await auth.createSession(r.user.id);
+      const token = (await auth.requestPasswordReset({ email: e, ip: ip() })).mail!.token;
+      const NEW = "senha-do-dono-de-verdade-1";
+      assert.deepEqual(await auth.resetPassword({ token, password: NEW, ip: ip() }), { ok: true });
+      assert.equal(await auth.validateSession(intruder.token), null, "sessão do invasor deveria cair");
+      const row = await db.user.findUniqueOrThrow({ where: { email: e } });
+      assert.ok(row.emailVerifiedAt, "redefinição pelo link deveria confirmar o e-mail");
+      const l = loggedIn(await auth.loginUser({ email: e, password: NEW, ip: ip() }));
+      assert.ok(l.promoted && l.user.role === "ADMIN");
+    } finally { if (saved === undefined) delete env.ADMIN_EMAILS; else env.ADMIN_EMAILS = saved; }
+  });
+  await test("cadastro de e-mail já existente: não cria nada e devolve só o aviso para o dono (a tela mostra a mesma mensagem)", async () => {
+    const r = await register("dupmail");
+    const dup = await auth.registerUser({ name: "Outra Pessoa", email: r.email, password: "outra-senha-forte-22", ip: ip() });
+    assert.ok(!dup.ok && dup.error === "email_taken" && "existing" in dup && dup.existing.to === r.email);
+    assert.equal(await db.user.count({ where: { email: r.email } }), 1);
+  });
+  await test("limite atômico: 30 logins errados SIMULTÂNEOS no mesmo e-mail => no máximo 5 conferem a senha", async () => {
+    const r = await register("burst"); const ips = Array.from({ length: 30 }, () => ip());
+    const res = await Promise.all(ips.map((a) => auth.loginUser({ email: r.email, password: "errada-errada-1", ip: a })));
+    const checked = res.filter((x) => !x.ok && x.error === "invalid_credentials").length;
+    assert.ok(checked <= 5, `${checked} tentativas conferiram a senha`); // pedidos recusados desfazem a reserva
+    assert.ok(!(await auth.loginUser({ email: r.email, password: PW, ip: ip() })).ok === (checked >= 5), "depois da rajada, só bloqueia se 5 erros contaram");
+    assert.equal(res.filter((x) => !x.ok && x.error === "rate_limited").length, 30 - checked);
+  });
+  await test("bloqueio por terceiros: e-mail travado por erros alheios, mas o navegador conhecido do dono continua entrando", async () => {
+    const r = await register("lockout");
+    for (let i = 0; i < 6; i++) await auth.loginUser({ email: r.email, password: "errada-errada-1", ip: ip() });
+    assert.deepEqual(await auth.loginUser({ email: r.email, password: PW, ip: ip() }), { ok: false, error: "rate_limited" });
+    const cookie = newDeviceCookie(r.email); const device = verifyDeviceCookie(cookie, r.email)!; ownedDevices.add(device);
+    assert.ok(device, "cookie de dispositivo válido");
+    assert.equal(verifyDeviceCookie(cookie, email("outra")), null, "cookie de um e-mail não vale para outro");
+    assert.equal(verifyDeviceCookie(cookie.slice(0, -2) + "00", r.email), null, "cookie adulterado");
+    loggedIn(await auth.loginUser({ email: r.email, password: PW, ip: ip(), device }));
+  });
+  await test("IP do visitante: X-Forwarded-For forjado não escolhe o IP; IPv6 agrupado por /64", () => {
+    const h = (xff: string | null, real: string | null = null) => (n: string) => (n === "x-forwarded-for" ? xff : n === "x-real-ip" ? real : null);
+    assert.equal(clientIpFrom(h("1.2.3.4, 203.0.113.9"), 1), "203.0.113.9", "deveria usar o IP acrescentado pelo proxy");
+    assert.equal(clientIpFrom(h("9.9.9.9, 1.2.3.4, 203.0.113.9"), 2), "1.2.3.4");
+    assert.equal(clientIpFrom(h("203.0.113.9"), 1), "203.0.113.9");
+    assert.equal(clientIpFrom(h(null, "198.51.100.7"), 1), "198.51.100.7");
+    assert.equal(clientIpFrom(h("texto-inventado"), 1), "unknown");
+    assert.equal(clientIpFrom(h("1.2.3.4"), 0), "unknown", "sem proxy de confiança, nenhum cabeçalho vale");
+    assert.equal(clientIpFrom(h("2001:db8:1:2:aaaa::1"), 1), clientIpFrom(h("2001:db8:1:2:bbbb::9"), 1), "mesmo /64");
+    assert.equal(clientIpFrom(h("2001:db8:1:2::1"), 1), "2001:db8:1:2::/64");
+    return Promise.resolve();
+  });
+  await test("verificação em duas etapas: ativar exige senha e código; login pede o código; código não reusa; recuperação vale 1 vez", async () => {
+    const r = await register("totp"); const keep = await auth.createSession(r.user.id); const other = await auth.createSession(r.user.id);
+    const secret = await auth.startTotpSetup(r.user.id);
+    const code = (offset = 0) => hotp(secret, currentStep() + offset);
+    assert.ok(!(await auth.confirmTotpSetup({ userId: r.user.id, password: "errada-errada-1", code: code(), currentToken: keep.token })).ok);
+    const wrong = await auth.confirmTotpSetup({ userId: r.user.id, password: PW, code: code() === "000000" ? "111111" : "000000", currentToken: keep.token });
+    assert.ok(!wrong.ok && wrong.error === "invalid_code");
+    const on = await auth.confirmTotpSetup({ userId: r.user.id, password: PW, code: code(), currentToken: keep.token });
+    assert.ok(on.ok && on.recoveryCodes.length === 10);
+    const row = await db.user.findUniqueOrThrow({ where: { id: r.user.id } });
+    assert.ok(row.totpSecretEnc && !row.totpSecretEnc.includes(secret), "segredo deveria estar cifrado");
+    assert.ok(await auth.validateSession(keep.token), "sessão atual continua"); assert.equal(await auth.validateSession(other.token), null, "outras caem");
+
+    const l1 = await auth.loginUser({ email: r.email, password: PW, ip: ip() });
+    assert.ok(l1.ok && l1.mfaRequired, "senha certa sem código não pode criar sessão");
+    const sessionsBefore = await db.session.count({ where: { userId: r.user.id } });
+    assert.deepEqual(await auth.completeMfaLogin({ challengeToken: l1.challengeToken, code: code() }), { ok: false, error: "invalid_code" }, "código já usado na ativação");
+    const ok1 = await auth.completeMfaLogin({ challengeToken: l1.challengeToken, code: code(1) });
+    assert.ok(ok1.ok && (await auth.validateSession(ok1.token))?.id === r.user.id);
+    assert.equal(await db.session.count({ where: { userId: r.user.id } }), sessionsBefore + 1);
+    assert.deepEqual(await auth.completeMfaLogin({ challengeToken: l1.challengeToken, code: code(1) }), { ok: false, error: "invalid_token" }, "desafio de uso único");
+
+    const l2 = await auth.loginUser({ email: r.email, password: PW, ip: ip() }); assert.ok(l2.ok && l2.mfaRequired);
+    const rec = await auth.completeMfaLogin({ challengeToken: l2.challengeToken, code: on.recoveryCodes[0].toUpperCase() });
+    assert.ok(rec.ok && rec.usedRecoveryCode);
+    assert.equal(await auth.recoveryCodesLeft(r.user.id), 9);
+    const l3 = await auth.loginUser({ email: r.email, password: PW, ip: ip() }); assert.ok(l3.ok && l3.mfaRequired);
+    assert.deepEqual(await auth.completeMfaLogin({ challengeToken: l3.challengeToken, code: on.recoveryCodes[0] }), { ok: false, error: "invalid_code" }, "código de recuperação reusado");
+  });
+  await test("verificação em duas etapas: 5 códigos errados encerram o login (volta para a senha)", async () => {
+    const r = await register("totp2"); const secret = await auth.startTotpSetup(r.user.id);
+    assert.ok((await auth.confirmTotpSetup({ userId: r.user.id, password: PW, code: hotp(secret, currentStep()), currentToken: r.token })).ok);
+    const l = await auth.loginUser({ email: r.email, password: PW, ip: ip() }); assert.ok(l.ok && l.mfaRequired);
+    const bad = hotp(secret, currentStep() + 5);
+    for (let i = 0; i < 4; i++) assert.deepEqual(await auth.completeMfaLogin({ challengeToken: l.challengeToken, code: bad }), { ok: false, error: "invalid_code" });
+    assert.deepEqual(await auth.completeMfaLogin({ challengeToken: l.challengeToken, code: bad }), { ok: false, error: "invalid_token" });
+    assert.deepEqual(await auth.completeMfaLogin({ challengeToken: l.challengeToken, code: hotp(secret, currentStep() + 1) }), { ok: false, error: "invalid_token" });
+  });
+  await test("sessão de ADMIN: 12 h no máximo e 2 h sem uso; sessão aberta antes da promoção também passa a valer o limite curto", async () => {
+    const r = await register("admsess");
+    await db.user.update({ where: { id: r.user.id }, data: { role: "ADMIN" } });
+    const s = await auth.createSession(r.user.id);
+    assert.ok(s.expiresAt.getTime() <= Date.now() + 12 * 3_600_000 + 1000, "sessão de admin longa demais");
+    await db.session.updateMany({ where: { tokenHash: sha256(s.token) }, data: { lastUsedAt: aged(2 * 3_600_000 + 1000) } });
+    assert.equal(await auth.validateSession(s.token), null, "2 h sem uso deveria expirar");
+    await db.session.updateMany({ where: { tokenHash: sha256(r.token) }, data: { createdAt: aged(13 * 3_600_000), lastUsedAt: new Date() } });
+    assert.equal(await auth.validateSession(r.token), null, "sessão de cliente antiga não pode valer 30 dias para um ADMIN");
+  });
+  await test("banco: TLS obrigatório para banco remoto; local sem mudança; sslmode=disable recusado em produção", () => {
+    assert.equal(databaseSsl("postgresql://u:p@localhost:5432/db", {}), undefined);
+    assert.equal(databaseSsl("postgresql://u:p@127.0.0.1/db", {}), undefined);
+    assert.deepEqual(databaseSsl("postgresql://u:p@aws-0.pooler.supabase.com:6543/postgres", {}), { rejectUnauthorized: false });
+    assert.deepEqual(databaseSsl("postgresql://u:p@db.example.com/postgres", { DATABASE_SSL_CA: "-----BEGIN CERTIFICATE-----\\nAAA\\n-----END CERTIFICATE-----" }),
+      { ca: "-----BEGIN CERTIFICATE-----\nAAA\n-----END CERTIFICATE-----", rejectUnauthorized: true });
+    assert.equal(databaseSsl("postgresql://u:p@db.example.com/postgres?sslmode=verify-full", {}), undefined, "a URL manda");
+    assert.throws(() => databaseSsl("postgresql://u:p@db.example.com/postgres?sslmode=disable", { NODE_ENV: "production" }));
+    return Promise.resolve();
+  });
+  await test("links dos e-mails: produção recusa localhost/http (NEXT_PUBLIC_SITE_URL ausente)", () => {
+    const env = process.env as Record<string, string | undefined>; const saved = { n: env.NODE_ENV, u: env.NEXT_PUBLIC_SITE_URL, v: env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL };
+    env.NODE_ENV = "production"; delete env.NEXT_PUBLIC_SITE_URL; delete env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
+    try { assert.throws(() => absoluteUrl("/redefinir-senha?token=x")); }
+    finally { env.NODE_ENV = saved.n; if (saved.u !== undefined) env.NEXT_PUBLIC_SITE_URL = saved.u; if (saved.v !== undefined) env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL = saved.v; }
+    assert.ok(absoluteUrl("/login").endsWith("/login"));
+    return Promise.resolve();
   });
 
   // ---------- papéis e redirecionamento ----------

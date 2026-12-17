@@ -78,8 +78,12 @@ async function mkUser(role: "ADMIN" | "CUSTOMER") {
   const r = await auth.registerUser({ name: "Teste Admin", email: address, password: PW, ip: ip(), userAgent: "teste" });
   assert.ok(r.ok);
   owned.userIds.add(r.user.id);
-  if (role === "ADMIN") await db.user.update({ where: { id: r.user.id }, data: { role: "ADMIN" } }); // promoção = fora do app (npm run user:role)
-  return { id: r.user.id, token: r.token };
+  // Promoção = fora do app (npm run user:role). Um ADMIN só usa o painel com e-mail confirmado e verificação em duas etapas.
+  if (role === "ADMIN") {
+    await db.user.update({ where: { id: r.user.id }, data: { role: "ADMIN", emailVerifiedAt: new Date(), totpEnabledAt: new Date() } });
+  }
+  const session = await auth.createSession(r.user.id, "teste");
+  return { id: r.user.id, token: session.token };
 }
 const brandRaw = (o: Record<string, unknown> = {}) => ({ name: "Marca Teste", slug: uniq("brand"), description: "", logo: "", sortOrder: "", isActive: true, ...o });
 const categoryRaw = (o: Record<string, unknown> = {}) => ({ name: "Categoria Teste", slug: uniq("cat"), description: "", icon: "package", sortOrder: "", isActive: true, ...o });
@@ -123,7 +127,7 @@ function ownedRateKeys(): string[] {
   const keys: string[] = [];
   for (const e of owned.emails) keys.push(rateKey("login:email", e), rateKey("reset:email", e));
   for (const a of owned.ips) keys.push(rateKey("register:ip", a), rateKey("login:ip", a), rateKey("reset:ip", a), rateKey("reset-submit:ip", a));
-  for (const id of owned.userIds) keys.push(rateKey("change:user", id));
+  for (const id of owned.userIds) keys.push(rateKey("change:user", id), rateKey("verify:user", id));
   return keys;
 }
 
@@ -146,11 +150,15 @@ async function main() {
 
   // =============== AUTORIZAÇÃO ===============
   await test("política: anônimo/indisponível/CUSTOMER negados; ADMIN permitido (função pura)", async () => {
-    const asUser = (role: "ADMIN" | "CUSTOMER") => ({ status: "authenticated" as const, user: { id: "x", name: "n", email: "e", phone: null, role, createdAt: new Date() } });
+    const asUser = (role: "ADMIN" | "CUSTOMER", emailVerified = true, mfaEnabled = true) =>
+      ({ status: "authenticated" as const, user: { id: "x", name: "n", email: "e", phone: null, role, createdAt: new Date(), emailVerified, mfaEnabled } });
     assert.deepEqual(adminFromState({ status: "anonymous" }), { ok: false, reason: "unauthenticated" });
     assert.deepEqual(adminFromState({ status: "unavailable" }), { ok: false, reason: "unavailable" });
     assert.deepEqual(adminFromState(asUser("CUSTOMER")), { ok: false, reason: "forbidden" });
     assert.equal(adminFromState(asUser("ADMIN")).ok, true);
+    // ADMIN sem e-mail confirmado ou sem verificação em duas etapas ainda não usa o painel.
+    assert.deepEqual(adminFromState(asUser("ADMIN", false, true)), { ok: false, reason: "setup_required" });
+    assert.deepEqual(adminFromState(asUser("ADMIN", true, false)), { ok: false, reason: "setup_required" });
   });
   await test("sessão real: ADMIN autorizado; CUSTOMER proibido; sem token/token inválido => não autenticado", async () => {
     const admin = await mkUser("ADMIN"), customer = await mkUser("CUSTOMER");
@@ -242,9 +250,9 @@ async function main() {
     assert.ok(d.ok && d.data.slug === "whey-protein-900-g", d.ok ? d.data.slug : "");
     assert.ok(!parseProduct(productRaw("b", "c", { goals: ["inexistente"] })).ok);
   });
-  await test("imagens: http(s) e caminhos locais válidos; javascript:/data:/../ // e extensões estranhas rejeitados", () => {
-    for (const v of ["https://cdn.exemplo.com/a.jpg", "http://x.com/y", "/produtos/a.webp"]) assert.equal(validateImageRef(v), null, v);
-    for (const v of ["javascript:alert(1)", "data:image/png;base64,AAAA", "ftp://x/y.jpg", "//evil.com/a.jpg", "/../etc/passwd.jpg", "/a.exe", "https://u:p@x.com/a.jpg", "/a.jpg?x=1", "texto solto"]) assert.notEqual(validateImageRef(v), null, v);
+  await test("imagens: https e caminhos locais válidos; http:, javascript:/data:/../ // e extensões estranhas rejeitados", () => {
+    for (const v of ["https://cdn.exemplo.com/a.jpg", "https://x.com/y", "/produtos/a.webp"]) assert.equal(validateImageRef(v), null, v);
+    for (const v of ["http://x.com/y", "javascript:alert(1)", "data:image/png;base64,AAAA", "ftp://x/y.jpg", "//evil.com/a.jpg", "/../etc/passwd.jpg", "/a.exe", "https://u:p@x.com/a.jpg", "/a.jpg?x=1", "texto solto"]) assert.notEqual(validateImageRef(v), null, v);
     const p = parseProduct(productRaw("b", "c", { images: "https://a.com/1.jpg\n\n/produtos/2.png\nhttps://a.com/1.jpg" }));
     assert.ok(p.ok && p.data.images.length === 2, "deveria remover linhas vazias e duplicadas");
     assert.ok(!parseProduct(productRaw("b", "c", { images: Array.from({ length: 11 }, (_, i) => `https://a.com/${i}.jpg`).join("\n") })).ok);

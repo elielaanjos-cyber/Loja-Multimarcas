@@ -82,7 +82,7 @@ function Logo({ name = siteConfig.name, logoUrl = null }: { name?: string; logoU
     <Link href="/" className="shrink-0 text-xl font-black italic tracking-[0.08em] sm:text-2xl" aria-label={`${name} - página inicial`}>
       {logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element -- logotipo enviado pelo painel (proporção livre)
-        <img src={logoUrl} alt={name} className="h-9 w-auto max-w-[9rem] object-contain sm:h-11 sm:max-w-[13rem]" />
+        <img src={logoUrl} referrerPolicy="no-referrer" alt={name} className="h-9 w-auto max-w-[9rem] object-contain sm:h-11 sm:max-w-[13rem]" />
       ) : (
         name
       )}

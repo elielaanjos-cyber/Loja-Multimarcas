@@ -1,7 +1,8 @@
 import { MEDIA_PATH_RE } from "@/lib/admin/media-format";
 
 /**
- * Imagens por referência ou enviada pelo painel (/media/<id>): URL http(s) ou caminho local de `public/` (ex.: /produtos/whey.jpg).
+ * Imagens por referência ou enviada pelo painel (/media/<id>): URL https ou caminho local de `public/` (ex.: /produtos/whey.jpg).
+ * Preferir o envio pelo painel: uma imagem de outro site faz o navegador do cliente falar com aquele site.
  * Nunca Base64/`data:`/`javascript:`. A existência de arquivos locais é conferida no servidor (lib/admin/service.ts).
  */
 const LOCAL_IMAGE_EXT = /\.(png|jpe?g|webp|avif|gif|svg)$/i;
@@ -22,10 +23,11 @@ export function validateImageRef(ref: string): string | null {
   }
   try {
     const url = new URL(ref);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return "use uma URL que comece com http:// ou https://.";
+    // Só https: imagem por http deixa a página "não segura" e pode ser trocada no caminho por quem controla a rede.
+    if (url.protocol !== "https:") return "use um endereço que comece com https:// (ou envie a imagem pelo painel).";
     if (url.username || url.password) return "a URL não pode conter usuário ou senha.";
     return null;
   } catch {
-    return "informe uma URL http(s) válida ou um caminho local que comece com / (ex.: /produtos/whey.jpg).";
+    return "informe uma URL https válida ou um caminho local que comece com / (ex.: /produtos/whey.jpg).";
   }
 }

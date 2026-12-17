@@ -7,6 +7,7 @@ const items = [
   { href: "/account", label: "Resumo" },
   { href: "/account/dados", label: "Dados pessoais" },
   { href: "/account/senha", label: "Alterar senha" },
+  { href: "/account/seguranca", label: "Segurança" },
 ];
 
 export function AccountNav() {

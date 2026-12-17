@@ -36,6 +36,6 @@
 
 ## Próximas etapas
 1. Em etapas próprias: revisão de segurança do painel, auditoria administrativa (`AdminAuditLog`), histórico de movimentações de estoque (`StockMovement`), upload de imagens em storage externo.
-2. **Checkout, pagamento e frete** (usar `Decimal` no servidor; revalidar preço/estoque no pedido).
+2. **Checkout, pagamento e frete** (usar `Decimal` no servidor; revalidar preço/estoque no pedido; nunca confiar no preço guardado no carrinho do navegador; ver "Regras de segurança" no AGENTS.md).
 4. Imagens reais (storage), avaliações reais, dados nutricionais oficiais.
 5. Objetivos como tabela, se precisarem ser editáveis.
